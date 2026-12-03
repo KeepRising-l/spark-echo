@@ -1,0 +1,41 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: spark-echo-server
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://${PG_HOST:localhost}:${PG_PORT:5432}/${PG_DB:spark_echo}
+    username: ${PG_USER:spark_echo}
+    password: ${PG_PASSWORD:spark_echo_dev_pwd}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+sparkecho:
+  auth:
+    default-user-id: 1
+  llm:
+    base-url: ${LLM_BASE_URL:https://api.deepseek.com/v1}
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:deepseek-chat}
+    timeout-seconds: 60
+  embedding:
+    base-url: ${EMBEDDING_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
+    api-key: ${EMBEDDING_API_KEY:}
+    model: ${EMBEDDING_MODEL:text-embedding-v3}
+    dimensions: 1024
+  web-search:
+    # 未配置 api-key 时自动跳过注册 web_search 工具，不影响本地启动
+    provider: ${WEB_SEARCH_PROVIDER:tavily}
+    api-key: ${WEB_SEARCH_API_KEY:}

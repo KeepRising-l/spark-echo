@@ -1,0 +1,26 @@
+# 复制本文件为 application-local.yml（已被 .gitignore 忽略）填入真实 Key 即可本地运行
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/spark_echo
+    username: spark_echo
+    password: spark_echo_dev_pwd
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: "123456"
+
+sparkecho:
+  llm:
+    base-url: https://api.deepseek.com/v1
+    api-key: sk-replace-with-your-llm-key
+    model: deepseek-chat
+  embedding:
+    base-url: https://api.siliconflow.cn/v1
+    api-key: BAAI/bge-m3-replace-with-your-embedding-key
+    model: BAAI/bge-m3
+    dimensions: 1024
+  web-search:
+    provider: tavily
+    api-key: ""

@@ -1,0 +1,36 @@
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+
+# Local secrets & env
+.env
+.env.local
+**/application-local.yml
+**/application-local.yaml
+**/application-local.properties
+
+# Logs & OS
+*.log
+logs/
+.DS_Store
+Thumbs.db
+
+# Local private tunnel scripts (contains server IP / local tool paths)
+scripts/db-tunnel.sh
+scripts/db-tunnel.vbs
+scripts/db-tunnel-stop.bat

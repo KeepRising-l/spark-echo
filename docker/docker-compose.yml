@@ -1,0 +1,43 @@
+# SparkEcho Phase 2 本地基础设施：PostgreSQL 16 (含 pgvector) + Redis 7
+# 注：RabbitMQ 在 Phase 3 开启后台异步复盘时再按需追加，当前保持最轻量。
+# 启动命令：docker compose -f docker/docker-compose.yml up -d
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: spark-echo-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: spark_echo
+      POSTGRES_USER: spark_echo
+      POSTGRES_PASSWORD: spark_echo_dev_pwd
+      TZ: Asia/Shanghai
+    volumes:
+      - spark_echo_pgdata:/var/lib/postgresql/data
+      - ../spark-echo-server/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spark_echo -d spark_echo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: spark-echo-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - spark_echo_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  spark_echo_pgdata:
+  spark_echo_redisdata:
