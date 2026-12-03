@@ -14,6 +14,7 @@ public class SparkEchoProperties {
     private Embedding embedding = new Embedding();
     private WebSearch webSearch = new WebSearch();
     private Chat chat = new Chat();
+    private Review review = new Review();
 
     public Llm getLlm() {
         return llm;
@@ -45,6 +46,14 @@ public class SparkEchoProperties {
 
     public void setChat(Chat chat) {
         this.chat = chat;
+    }
+
+    public Review getReview() {
+        return review;
+    }
+
+    public void setReview(Review review) {
+        this.review = review;
     }
 
     public static class Llm {
@@ -100,5 +109,27 @@ public class SparkEchoProperties {
         public void setHistoryLimit(int historyLimit) { this.historyLimit = historyLimit; }
         public long getHotCacheTtlSeconds() { return hotCacheTtlSeconds; }
         public void setHotCacheTtlSeconds(long hotCacheTtlSeconds) { this.hotCacheTtlSeconds = hotCacheTtlSeconds; }
+    }
+
+    public static class Review {
+        private int maxRounds = 8;
+        private int maxRetries = 3;
+        private long lockTtlSeconds = 300;
+        private String cron = "0 0 2 * * ?";
+        private int chunkSize = 450;
+        private int chunkOverlap = 60;
+
+        public int getMaxRounds() { return maxRounds; }
+        public void setMaxRounds(int maxRounds) { this.maxRounds = maxRounds; }
+        public int getMaxRetries() { return maxRetries; }
+        public void setMaxRetries(int maxRetries) { this.maxRetries = maxRetries; }
+        public long getLockTtlSeconds() { return lockTtlSeconds; }
+        public void setLockTtlSeconds(long lockTtlSeconds) { this.lockTtlSeconds = lockTtlSeconds; }
+        public String getCron() { return cron; }
+        public void setCron(String cron) { this.cron = cron; }
+        public int getChunkSize() { return chunkSize; }
+        public void setChunkSize(int chunkSize) { this.chunkSize = chunkSize; }
+        public int getChunkOverlap() { return chunkOverlap; }
+        public void setChunkOverlap(int chunkOverlap) { this.chunkOverlap = chunkOverlap; }
     }
 }

@@ -1,14 +1,65 @@
 package com.ray.sparkecho.server.card.mapper;
 
 import com.ray.sparkecho.server.card.entity.KnowledgeCard;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
 @Mapper
 public interface KnowledgeCardMapper {
+
+    @Insert("""
+            INSERT INTO knowledge_card (user_id, title, summary, tags, ask_count, source_session_ids)
+            VALUES (#{userId}, #{title}, #{summary}, CAST(#{tagsJson} AS jsonb), #{askCount}, CAST(#{sourceSessionIdsJson} AS jsonb))
+            """)
+    @Options(useGeneratedKeys = true, keyProperty = "id")
+    int insert(KnowledgeCard card);
+
+    @Update("""
+            UPDATE knowledge_card
+            SET title = #{title},
+                summary = #{summary},
+                tags = CAST(#{tagsJson} AS jsonb),
+                ask_count = ask_count + 1,
+                source_session_ids = CAST(#{sourceSessionIdsJson} AS jsonb),
+                last_asked_at = NOW(),
+                updated_at = NOW()
+            WHERE id = #{id} AND user_id = #{userId}
+            """)
+    int updateMergedCard(KnowledgeCard card);
+
+    @Select("""
+            <script>
+            SELECT id, user_id, title, summary, tags::text AS tags_json, ask_count,
+                   source_session_ids::text AS source_session_ids_json, last_asked_at, created_at, updated_at
+            FROM knowledge_card
+            WHERE user_id = #{userId}
+            <if test="keyword != null and keyword != ''">
+              AND (title ILIKE '%' || #{keyword} || '%' OR summary ILIKE '%' || #{keyword} || '%')
+            </if>
+            <choose>
+              <when test="sort == 'ask_count'">
+                ORDER BY ask_count DESC, last_asked_at DESC
+              </when>
+              <otherwise>
+                ORDER BY updated_at DESC, id DESC
+              </otherwise>
+            </choose>
+            LIMIT #{limit} OFFSET #{offset}
+            </script>
+            """)
+    List<KnowledgeCard> listByUser(
+            @Param("userId") Long userId,
+            @Param("sort") String sort,
+            @Param("keyword") String keyword,
+            @Param("limit") int limit,
+            @Param("offset") int offset
+    );
 
     @Select("""
             SELECT id, user_id, title, summary, tags::text AS tags_json, ask_count,

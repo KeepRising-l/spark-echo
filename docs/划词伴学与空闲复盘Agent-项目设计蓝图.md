@@ -1,7 +1,7 @@
 # SparkEcho（星火回声）—— 划词伴学 & 离线自动复盘 Agent 项目设计蓝图
 
 > **文档用途**：沉淀咱们已经拍板确认的产品想法、技术选型、库表架构、接口协议、工具清单与仓库规划，作为 Phase 2~4 编码实现的唯一上下文基准（后续每推进一个阶段，同步回写进度）。
-> **当前阶段**：`Phase 1 · 架构、库表、接口与工具设计已全部定稿` → **下一步：进入 Phase 2，搭建 `spark-echo-agent` + `spark-echo-server` 双模块工程与 `PostgreSQL + pgvector` 环境，先写核心 `AgentLoop` 并跑通前台划词 SSE 主链路**。
+> **当前阶段**：`MVP 1.0 全四阶段（Phase 1 ~ Phase 4）已全部实现并通过端到端联调与 26 项核心单测`（前端伴学工作台 + Chrome/Edge 划词插件 + 后台异步复盘与 `pgvector` RAG 全闭环可用）。
 
 ---
 
@@ -50,9 +50,9 @@
 | 阶段 | 预计时间 | 核心交付物 | 状态 |
 | :--- | :---: | :--- | :---: |
 | **Phase 1：设计定稿** | 第 1 ~ 2 天 | 业务流程、**PostgreSQL + pgvector 7 表结构**、draw.io 四页架构/时序/ER 图、接口与 9 工具规格、双模块目录规划 | ✅ 已定稿 |
-| **Phase 2：内核与前台划词伴学** | 第 3 ~ 6 天 | 双模块骨架 + Docker Compose（PG/Redis）+ `schema.sql`、自研极简 `AgentLoop` 内核、前台划词结构化 SSE + Redis 限流缓存 + 前台 4 个只读工具（含 `web_search`/`fetch_url`） | ✅ 已完成（Batch 1~3 单测全绿，待云服务器联调） |
-| **Phase 3：后台异步复盘与 RAG 闭环** | 第 7 ~ 10 天 | 凌晨 `@Scheduled` + 手动触发双轨、RabbitMQ 主队列与 DLQ 死信兜底、Redis 分布式锁、规则快筛 + `AgentLoop` 后台 5 个读写工具 + `pgvector` 切片向量化与日报生成 | ⏳ 待开始 |
-| **Phase 4：划词薄壳联调与封板** | 第 11 ~ 14 天 | 接上 Chrome 划词侧边栏薄壳、真实使用跑通全闭环并产出卡片与复盘日报、核心单测补齐、项目封板 | ⏳ 待开始 |
+| **Phase 2：内核与前台划词伴学** | 第 3 ~ 6 天 | 双模块骨架 + Docker Compose（PG/Redis）+ `schema.sql`、自研极简 `AgentLoop` 内核、前台划词结构化 SSE + Redis 限流缓存 + 前台 4 个只读工具（含 `web_search`/`fetch_url`） | ✅ 已完成 |
+| **Phase 3：后台异步复盘与 RAG 闭环** | 第 7 ~ 10 天 | 凌晨 `@Scheduled` + 手动触发双轨、RabbitMQ 主队列与 DLQ 死信兜底、Redis 分布式锁、规则快筛 + `AgentLoop` 后台 5 个读写工具 + `pgvector` 切片向量化与日报生成 + 卡片/日报看板 UI | ✅ 已完成 |
+| **Phase 4：划词薄壳联调与封板** | 第 11 ~ 14 天 | Chrome & Edge 兼容 MV3 划词插件（`spark-echo-extension`，零 iframe Shadow DOM 抽屉 + 原生 Side Panel + Service Worker SSE 代理）、真实数据闭环跑通、26 项核心单测全绿 | ✅ 已完成 |
 
 ---
 

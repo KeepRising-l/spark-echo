@@ -17,6 +17,16 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
       timeout: 3s
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:spark_echo}
+    password: ${RABBITMQ_PASSWORD:spark_echo_dev_pwd}
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 1
+        auto-startup: ${RABBITMQ_LISTENER_AUTO_STARTUP:true}
 
 mybatis:
   configuration:
@@ -39,3 +49,10 @@ sparkecho:
     # 未配置 api-key 时自动跳过注册 web_search 工具，不影响本地启动
     provider: ${WEB_SEARCH_PROVIDER:tavily}
     api-key: ${WEB_SEARCH_API_KEY:}
+  review:
+    max-rounds: 8
+    max-retries: 3
+    lock-ttl-seconds: 300
+    cron: "0 0 2 * * ?"
+    chunk-size: 450
+    chunk-overlap: 60

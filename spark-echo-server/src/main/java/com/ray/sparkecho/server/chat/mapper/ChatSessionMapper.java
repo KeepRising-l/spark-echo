@@ -48,4 +48,33 @@ public interface ChatSessionMapper {
 
     @Update("UPDATE chat_session SET updated_at = NOW() WHERE id = #{sessionId}")
     int touchUpdatedAt(@Param("sessionId") Long sessionId);
+
+    @Select("SELECT DISTINCT user_id FROM chat_session WHERE review_status = 0")
+    List<Long> findDistinctPendingUserIds();
+
+    @Select("""
+            SELECT id, user_id, title, selected_text, source_url, review_status, created_at, updated_at
+            FROM chat_session
+            WHERE user_id = #{userId} AND review_status = 0
+            ORDER BY created_at ASC
+            LIMIT #{limit}
+            """)
+    List<ChatSession> listPendingByUser(@Param("userId") Long userId, @Param("limit") int limit);
+
+    @Update("""
+            <script>
+            UPDATE chat_session
+            SET review_status = #{status}, updated_at = NOW()
+            WHERE user_id = #{userId}
+              AND id IN
+              <foreach collection="sessionIds" item="sid" open="(" separator="," close=")">
+                #{sid}
+              </foreach>
+            </script>
+            """)
+    int batchUpdateReviewStatus(
+            @Param("userId") Long userId,
+            @Param("sessionIds") List<Long> sessionIds,
+            @Param("status") short status
+    );
 }

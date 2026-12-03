@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SparkEcho 侧边伴学</title>
+  <style>
+    :root {
+      --bg-canvas: #FAF9F5;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EFECE3;
+      --bg-code: #F3F0E7;
+      --bg-code-block: #1E1D1B;
+      --border: #E5E1D6;
+      --border-strong: #D6D1C4;
+      --ink-primary: #1E1D1A;
+      --ink-secondary: #5E5B52;
+      --ink-muted: #8E8A7E;
+      --accent: #D97757;
+      --accent-hover: #C46344;
+      --accent-soft: rgba(217, 119, 87, 0.11);
+      --accent-border: rgba(217, 119, 87, 0.30);
+      --ok: #2E7D52;
+      --err: #C44536;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-serif: Georgia, "Noto Serif SC", serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.62;
+    }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      background: #F4F2EA;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 21px;
+      height: 21px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 11.5px;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .status-dot.ok { background: var(--ok); }
+    .status-dot.err { background: var(--err); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .btn-mini {
+      height: 25px;
+      padding: 0 7px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-mini:hover { border-color: var(--accent); color: var(--ink-primary); }
+    .btn-mini.accent {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: #9C4326;
+    }
+    .btn-close { display: none; padding: 0 7px; }
+    .drawer-mode .btn-close { display: inline-flex; align-items: center; justify-content: center; }
+
+    @media (max-width: 365px) {
+      .brand-name { display: none; }
+      .btn-mini { padding: 0 6px; font-size: 11px; }
+    }
+
+    /* 可折叠设置条 */
+    .settings-bar {
+      display: none;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: #F7F5EE;
+      gap: 6px;
+      align-items: center;
+      font-size: 11.5px;
+    }
+    .settings-bar.open { display: flex; }
+    .settings-bar input {
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 3px 6px;
+      background: #fff;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      outline: none;
+    }
+    .settings-bar input.url { flex: 1; min-width: 110px; }
+    .settings-bar input.uid { width: 44px; text-align: center; }
+
+    /* 状态提示条 */
+    .toast-bar {
+      display: none;
+      padding: 6px 10px;
+      font-size: 12px;
+      background: var(--accent-soft);
+      color: #9C4326;
+      border-bottom: 1px solid var(--accent-border);
+    }
+    .toast-bar.visible { display: block; }
+
+    /* 聊天消息区 */
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .empty-hint {
+      margin-top: 10vh;
+      text-align: center;
+      color: var(--ink-secondary);
+      padding: 0 10px;
+    }
+    .empty-hint h2 {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      margin-bottom: 6px;
+    }
+    .empty-hint p { font-size: 12.5px; color: var(--ink-muted); }
+
+    .msg-user-wrap { display: flex; justify-content: flex-end; }
+    .msg-user {
+      max-width: 90%;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px 14px 4px 14px;
+      padding: 9px 12px;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .quote-box {
+      border-left: 2px solid var(--accent);
+      background: rgba(255, 255, 255, 0.72);
+      padding: 4px 8px;
+      margin-bottom: 6px;
+      border-radius: 0 6px 6px 0;
+      font-size: 11.8px;
+      color: var(--ink-secondary);
+      max-height: 84px;
+      overflow-y: auto;
+    }
+
+    .msg-ai {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .tool-stack { display: flex; flex-direction: column; gap: 4px; }
+    .tool-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      width: fit-content;
+    }
+    .tool-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .tool-dot.running { background: var(--accent); animation: pulse 1.1s infinite; }
+    .tool-dot.done { background: var(--ok); }
+    .tool-dot.error, .tool-dot.stopped { background: var(--err); }
+    @keyframes pulse { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+    .md-content { font-size: 13.5px; line-height: 1.66; word-break: break-word; }
+    .md-content p { margin-bottom: 8px; }
+    .md-content p:last-child { margin-bottom: 0; }
+    .md-content h1, .md-content h2, .md-content h3 {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      margin: 10px 0 4px;
+    }
+    .md-content h1 { font-size: 16px; }
+    .md-content h2 { font-size: 15px; }
+    .md-content h3 { font-size: 14px; }
+    .md-content ul, .md-content ol { padding-left: 18px; margin: 4px 0 8px; }
+    .md-content code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--bg-code);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .md-content pre {
+      background: var(--bg-code-block);
+      color: #F2EFE7;
+      padding: 9px 11px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 8px 0;
+      font-size: 11.8px;
+    }
+    .md-content pre code { background: transparent; padding: 0; color: inherit; }
+
+    .cited-bar { display: flex; flex-wrap: wrap; gap: 5px; }
+    .cited-chip {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: #9C4326;
+    }
+    .err-box {
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(196, 69, 54, 0.1);
+      color: var(--err);
+      font-size: 12px;
+    }
+    .meta-footer { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+
+    /* 底部输入区 */
+    .composer-wrap {
+      padding: 8px 10px 10px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-canvas);
+    }
+    .selection-card {
+      display: none;
+      margin-bottom: 8px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      background: #F4F1E8;
+      border: 1px solid var(--accent-border);
+      font-size: 12px;
+    }
+    .selection-card.visible { display: block; }
+    .selection-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 11px;
+    }
+    .selection-clear {
+      border: none;
+      background: none;
+      color: var(--ink-muted);
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .selection-text {
+      color: var(--ink-secondary);
+      max-height: 64px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .quick-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .quick-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    .composer {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .composer:focus-within { border-color: var(--accent); }
+    .composer textarea {
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.5;
+      max-height: 120px;
+      background: transparent;
+      color: var(--ink-primary);
+    }
+    .composer-bar {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hint { font-size: 11px; color: var(--ink-muted); }
+    .send-btn {
+      height: 28px;
+      padding: 0 11px;
+      border: none;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .send-btn:hover { background: var(--accent-hover); }
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .stop-btn {
+      display: none;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .stop-btn.visible { display: inline-block; }
+  </style>
+</head>
+<body>
+  <div class="panel" id="panelRoot">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">✦</span>
+        <span class="brand-name">SparkEcho</span>
+        <span class="status-dot" id="statusDot" title="点击检测后端连通性"></span>
+      </div>
+      <div class="top-actions">
+        <button class="btn-mini" id="newBtn" title="开启新会话">+ 新会话</button>
+        <button class="btn-mini accent" id="reviewBtn" title="触发后台异步复盘">⚡ 复盘</button>
+        <button class="btn-mini" id="dashboardBtn" title="打开完整卡片与日报看板">↗ 看板</button>
+        <button class="btn-mini" id="settingsBtn" title="后端地址与 UID 设置">⚙</button>
+        <button class="btn-mini btn-close" id="closeDrawerBtn" title="关闭抽屉 (Esc)">✕</button>
+      </div>
+    </header>
+
+    <div class="settings-bar" id="settingsBar">
+      <span>API</span>
+      <input class="url" id="apiBaseInput" value="http://localhost:8080" />
+      <span>UID</span>
+      <input class="uid" id="uidInput" type="number" min="1" value="1" />
+      <button class="btn-mini" id="saveSettingsBtn">保存</button>
+    </div>
+
+    <div class="toast-bar" id="toastBar"></div>
+
+    <main class="chat-list" id="chatList">
+      <div class="empty-hint" id="emptyHint">
+        <h2>划词即问 · 自动复盘</h2>
+        <p>在任意网页用鼠标划选文字或代码并点击 <strong>✦ SparkEcho</strong>（或右键菜单），即可结合个人历史盲区卡片流式解答。</p>
+      </div>
+    </main>
+
+    <footer class="composer-wrap">
+      <div class="selection-card" id="selectionCard">
+        <div class="selection-head">
+          <span>已捕获划选原文</span>
+          <button class="selection-clear" id="clearSelectionBtn">✕ 清除</button>
+        </div>
+        <div class="selection-text" id="selectionPreview"></div>
+        <div class="quick-chips">
+          <button class="quick-chip" data-q="用大白话讲透这段内容的核心原理和易错点">讲透原理</button>
+          <button class="quick-chip" data-q="结合实际 Java/后端工程场景举个例子说明">举个实战例子</button>
+          <button class="quick-chip" data-q="查一下我历史知识卡片里有没有相关老盲区，帮我串起来讲">串讲历史盲区</button>
+        </div>
+      </div>
+
+      <div class="composer">
+        <textarea id="questionInput" rows="2" placeholder="输入问题直接提问或追问（Enter 发送）..."></textarea>
+        <div class="composer-bar">
+          <span class="hint" id="sessionHint">新会话</span>
+          <div style="display:flex;gap:6px;">
+            <button class="stop-btn" id="stopBtn">停止</button>
+            <button class="send-btn" id="sendBtn">发送 ↑</button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
