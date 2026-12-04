@@ -101,7 +101,7 @@ public class MergeKnowledgeCardTool implements AgentTool {
         existing.setSourceSessionIdsJson(objectMapper.writeValueAsString(mergedSessions));
 
         cardMapper.updateMergedCard(existing);
-        int chunks = ragChunkService.reindexCard(userId, existing.getId(), existing.getTitle(), existing.getSummary());
+        int chunks = ragChunkService.reindexCard(userId, existing.getId(), existing.getTitle(), existing.getTagsJson(), existing.getSummary());
         sessionMapper.batchUpdateReviewStatus(userId, newSessionIds, ChatSession.REVIEW_ARCHIVED);
         stats.recordMergedCard(newSessionIds);
 

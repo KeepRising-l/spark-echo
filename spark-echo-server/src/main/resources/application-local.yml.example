@@ -26,6 +26,13 @@ sparkecho:
     api-key: BAAI/bge-m3-replace-with-your-embedding-key
     model: BAAI/bge-m3
     dimensions: 1024
+    cache-ttl-seconds: 600
+  rerank:
+    # 可选 Cross-Encoder 精排（留空则自动使用 RRF 粗排结果）
+    base-url: https://api.siliconflow.cn/v1
+    api-key: ""
+    model: BAAI/bge-reranker-v2-m3
+    timeout-ms: 400
   web-search:
     provider: tavily
     api-key: ""

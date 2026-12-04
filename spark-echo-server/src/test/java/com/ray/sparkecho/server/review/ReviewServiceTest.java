@@ -135,11 +135,11 @@ class ReviewServiceTest {
         verify(sessionMapper).batchUpdateReviewStatus(1L, List.of(1L), ChatSession.REVIEW_IGNORED);
         // 2. 新建卡片 #88 并重建向量，归档会话 #2
         verify(cardMapper).insert(any(KnowledgeCard.class));
-        verify(ragChunkService).reindexCard(eq(1L), eq(88L), eq("pgvector HNSW 索引"), anyString());
+        verify(ragChunkService).reindexCard(eq(1L), eq(88L), eq("pgvector HNSW 索引"), anyString(), anyString());
         verify(sessionMapper).batchUpdateReviewStatus(1L, List.of(2L), ChatSession.REVIEW_ARCHIVED);
         // 3. 合并老盲区卡片 #12 并重建向量，归档会话 #3
         verify(cardMapper).updateMergedCard(any(KnowledgeCard.class));
-        verify(ragChunkService).reindexCard(eq(1L), eq(12L), eq("Spring 三级缓存"), anyString());
+        verify(ragChunkService).reindexCard(eq(1L), eq(12L), eq("Spring 三级缓存"), anyString(), anyString());
         verify(sessionMapper).batchUpdateReviewStatus(1L, List.of(3L), ChatSession.REVIEW_ARCHIVED);
         // 4. 保存日报，校验统计数与自测题
         ArgumentCaptor<DailyReviewReport> reportCaptor = ArgumentCaptor.forClass(DailyReviewReport.class);

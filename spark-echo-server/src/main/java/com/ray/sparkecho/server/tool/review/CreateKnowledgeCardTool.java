@@ -88,7 +88,7 @@ public class CreateKnowledgeCardTool implements AgentTool {
         card.setSourceSessionIdsJson(objectMapper.writeValueAsString(sessionIds));
         cardMapper.insert(card);
 
-        int chunks = ragChunkService.reindexCard(userId, card.getId(), card.getTitle(), card.getSummary());
+        int chunks = ragChunkService.reindexCard(userId, card.getId(), card.getTitle(), card.getTagsJson(), card.getSummary());
         sessionMapper.batchUpdateReviewStatus(userId, sessionIds, ChatSession.REVIEW_ARCHIVED);
         stats.recordNewCard(sessionIds);
 

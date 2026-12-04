@@ -12,6 +12,7 @@ public class SparkEchoProperties {
 
     private Llm llm = new Llm();
     private Embedding embedding = new Embedding();
+    private Rerank rerank = new Rerank();
     private WebSearch webSearch = new WebSearch();
     private Chat chat = new Chat();
     private Review review = new Review();
@@ -30,6 +31,14 @@ public class SparkEchoProperties {
 
     public void setEmbedding(Embedding embedding) {
         this.embedding = embedding;
+    }
+
+    public Rerank getRerank() {
+        return rerank;
+    }
+
+    public void setRerank(Rerank rerank) {
+        this.rerank = rerank;
     }
 
     public WebSearch getWebSearch() {
@@ -77,6 +86,7 @@ public class SparkEchoProperties {
         private String apiKey = "";
         private String model = "text-embedding-v3";
         private int dimensions = 1024;
+        private long cacheTtlSeconds = 600;
 
         public String getBaseUrl() { return baseUrl; }
         public void setBaseUrl(String baseUrl) { this.baseUrl = baseUrl; }
@@ -86,6 +96,24 @@ public class SparkEchoProperties {
         public void setModel(String model) { this.model = model; }
         public int getDimensions() { return dimensions; }
         public void setDimensions(int dimensions) { this.dimensions = dimensions; }
+        public long getCacheTtlSeconds() { return cacheTtlSeconds; }
+        public void setCacheTtlSeconds(long cacheTtlSeconds) { this.cacheTtlSeconds = cacheTtlSeconds; }
+    }
+
+    public static class Rerank {
+        private String baseUrl = "https://api.siliconflow.cn/v1";
+        private String apiKey = "";
+        private String model = "BAAI/bge-reranker-v2-m3";
+        private long timeoutMs = 400;
+
+        public String getBaseUrl() { return baseUrl; }
+        public void setBaseUrl(String baseUrl) { this.baseUrl = baseUrl; }
+        public String getApiKey() { return apiKey; }
+        public void setApiKey(String apiKey) { this.apiKey = apiKey; }
+        public String getModel() { return model; }
+        public void setModel(String model) { this.model = model; }
+        public long getTimeoutMs() { return timeoutMs; }
+        public void setTimeoutMs(long timeoutMs) { this.timeoutMs = timeoutMs; }
     }
 
     public static class WebSearch {

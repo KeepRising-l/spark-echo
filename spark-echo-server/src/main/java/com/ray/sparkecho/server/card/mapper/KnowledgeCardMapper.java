@@ -69,6 +69,35 @@ public interface KnowledgeCardMapper {
             """)
     KnowledgeCard findByIdAndUserId(@Param("userId") Long userId, @Param("cardId") Long cardId);
 
+    /**
+     * 关键词倒排检索：利用 PostgreSQL pg_trgm GIN 索引兼顾三元组模糊匹配（%）与短词子串命中（ILIKE），
+     * 并按 word_similarity 相关性降序排列，避免全表扫描和词序敏感问题。
+     */
+    @Select("""
+            SELECT id, user_id, title, summary, tags::text AS tags_json, ask_count,
+                   source_session_ids::text AS source_session_ids_json, last_asked_at, created_at, updated_at
+            FROM knowledge_card
+            WHERE user_id = #{userId}
+              AND (
+                title % #{keyword}
+                OR summary % #{keyword}
+                OR title ILIKE '%' || #{keyword} || '%'
+                OR summary ILIKE '%' || #{keyword} || '%'
+              )
+            ORDER BY GREATEST(word_similarity(#{keyword}, title), word_similarity(#{keyword}, summary)) DESC,
+                     ask_count DESC,
+                     updated_at DESC
+            LIMIT #{limit}
+            """)
+    List<KnowledgeCard> searchByKeyword(
+            @Param("userId") Long userId,
+            @Param("keyword") String keyword,
+            @Param("limit") int limit
+    );
+
+    /**
+     * 兜底关键词检索：当受限云数据库未安装 pg_trgm 扩展时自动降级使用纯 ILIKE，确保检索永不报错。
+     */
     @Select("""
             SELECT id, user_id, title, summary, tags::text AS tags_json, ask_count,
                    source_session_ids::text AS source_session_ids_json, last_asked_at, created_at, updated_at
@@ -78,7 +107,7 @@ public interface KnowledgeCardMapper {
             ORDER BY ask_count DESC, updated_at DESC
             LIMIT #{limit}
             """)
-    List<KnowledgeCard> searchByKeyword(
+    List<KnowledgeCard> searchByKeywordFallback(
             @Param("userId") Long userId,
             @Param("keyword") String keyword,
             @Param("limit") int limit

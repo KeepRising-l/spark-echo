@@ -45,6 +45,13 @@ sparkecho:
     api-key: ${EMBEDDING_API_KEY:}
     model: ${EMBEDDING_MODEL:text-embedding-v3}
     dimensions: 1024
+    cache-ttl-seconds: 600
+  rerank:
+    # 可选 Cross-Encoder 精排（未配置 api-key 或超时自动降级回 RRF 粗排）
+    base-url: ${RERANK_BASE_URL:https://api.siliconflow.cn/v1}
+    api-key: ${RERANK_API_KEY:}
+    model: ${RERANK_MODEL:BAAI/bge-reranker-v2-m3}
+    timeout-ms: 400
   web-search:
     # 未配置 api-key 时自动跳过注册 web_search 工具，不影响本地启动
     provider: ${WEB_SEARCH_PROVIDER:tavily}

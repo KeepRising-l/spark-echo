@@ -2,6 +2,7 @@
 -- 核心原则：草稿区（chat_*）与成品/RAG区（knowledge_*）物理隔离，单库统一业务与向量
 
 CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 -- 1. 用户表（MVP 内置默认用户 id=1，支持 X-User-Id 切换）
 CREATE TABLE IF NOT EXISTS sys_user (
@@ -81,6 +82,13 @@ CREATE INDEX IF NOT EXISTS idx_user_ask_count
 
 CREATE INDEX IF NOT EXISTS idx_user_updated
     ON knowledge_card (user_id, updated_at DESC);
+
+-- pg_trgm GIN 倒排索引：加速关键词检索与模糊容错匹配，消除 ILIKE 全表扫描
+CREATE INDEX IF NOT EXISTS idx_card_title_trgm
+    ON knowledge_card USING gin (title gin_trgm_ops);
+
+CREATE INDEX IF NOT EXISTS idx_card_summary_trgm
+    ON knowledge_card USING gin (summary gin_trgm_ops);
 
 -- 6. RAG 向量切片表（仅对干净知识卡片切片入库）
 -- 注：默认 1024 维适配 Qwen text-embedding-v3 / BGE-M3；若使用 OpenAI text-embedding-3-small(1536维) 请同步修改此处维度
