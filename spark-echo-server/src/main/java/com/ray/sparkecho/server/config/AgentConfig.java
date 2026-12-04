@@ -33,10 +33,10 @@ public class AgentConfig {
         return new AgentLoop(llmClient, objectMapper);
     }
 
-    // 独立 SSE 异步线程池，避免阻塞 Tomcat 工作线程
+    // 独立 SSE 与并行盲区召回线程池，避免阻塞 Tomcat 工作线程
     @Bean(name = "chatSseExecutor", destroyMethod = "shutdown")
     public ExecutorService chatSseExecutor() {
-        return Executors.newFixedThreadPool(8, r -> {
+        return Executors.newFixedThreadPool(12, r -> {
             Thread t = new Thread(r);
             t.setName("sparkecho-sse-" + t.getId());
             t.setDaemon(true);

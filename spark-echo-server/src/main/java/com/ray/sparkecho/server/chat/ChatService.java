@@ -18,6 +18,8 @@ import com.ray.sparkecho.server.chat.mapper.ChatSessionMapper;
 import com.ray.sparkecho.server.common.BizException;
 import com.ray.sparkecho.server.common.mapper.SysUserMapper;
 import com.ray.sparkecho.server.config.SparkEchoProperties;
+import com.ray.sparkecho.server.rag.CardSummaryHit;
+import com.ray.sparkecho.server.rag.RagSearchService;
 import com.ray.sparkecho.server.tool.companion.CompanionToolFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,7 +35,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 前台划词伴学核心编排服务：
@@ -49,19 +53,35 @@ public class ChatService {
     private static final Logger log = LoggerFactory.getLogger(ChatService.class);
     private static final int DEFAULT_DAILY_TOKEN_LIMIT = 100_000;
     private static final long SSE_TIMEOUT_MS = 120_000L;
+    private static final double PARALLEL_RECALL_MIN_SCORE = 0.70;
+    private static final long PARALLEL_RECALL_WAIT_MS = 300L;
 
-    private static final String COMPANION_SYSTEM_PROMPT = """
+    // 默认极速伴学 Prompt：取消强制先调 search_cards，首轮直接流式作答，老盲区由后台异步并行关联
+    private static final String FAST_COMPANION_SYSTEM_PROMPT = """
             你是 SparkEcho（星火回声）前台划词伴学助手，面向研发与技术学习者提供精准、简洁、直击本质的解答。
-            工具使用守则（严格遵守）：
-            1. 回答技术概念或术语前，优先调用 search_cards 检查用户历史上是否沉淀过相关卡片或顽固盲区；
-               若命中高相关卡片且摘要不够详细，再调用 read_card 读取全文，并在回答中主动点出“你之前踩过这个坑（已问过 N 次）”帮用户串起记忆。
-            2. 基础原理题不要滥用联网搜索；仅当涉及最新版本特性、实时文档、冷门报错排查或你不确定事实时，才调用 web_search。
-            3. 当用户划选文本过短缺少上下文，或需要核对来源网页/搜索链接细节时，可调用 fetch_url 抓取正文。
-            4. 回答结构清晰、用大白话讲透核心机制，不要堆砌空话。
+            工具使用守则：
+            1. 优先直接基于用户问题与划选原文快速、清晰地流式作答，不要在回答前主动调用 search_cards（系统会在后台异步并行关联用户的历史盲区卡片）。
+            2. 仅当用户明确追问历史记录/老盲区，或涉及最新版本特性、实时文档、冷门报错排查、划选太短需要抓取来源链接时，才按需调用工具。
+            3. 回答结构清晰、用大白话讲透核心机制和易错点，不要堆砌空话。
+            """;
+
+    // 显式串讲模式 Prompt：用户明确要求查老盲区或点击「串讲历史盲区」时使用
+    private static final String EXPLICIT_MEMORY_SYSTEM_PROMPT = """
+            你是 SparkEcho（星火回声）前台划词伴学助手，面向研发与技术学习者提供精准、简洁、直击本质的解答。
+            用户本次明确希望检索并串讲个人历史盲区卡片：
+            1. 先调用 search_cards 检查历史知识卡片；命中高相关卡片时可再调 read_card 读取全文，在回答中主动点出“你之前踩过这个坑（已问过 N 次）”并把新旧知识串起来讲。
+            2. 若未命中历史卡片，直接清晰解答当前问题即可。
+            """;
+
+    // 纯翻译极速 Prompt：零工具直出，不废话、不沉淀知识卡片
+    private static final String TRANSLATION_SYSTEM_PROMPT = """
+            你是精准的技术文档翻译助手。请将用户划选或提供的外文内容准确、自然、流畅地翻译为简体中文。
+            要求：直接给出中文译文；仅在出现关键技术术语或容易误解的表达时，在译文后用 1~2 条简短要点补充注释，不要展开长篇科普。
             """;
 
     private final AgentLoop agentLoop;
     private final CompanionToolFactory companionToolFactory;
+    private final RagSearchService ragSearchService;
     private final ChatSessionMapper sessionMapper;
     private final ChatMessageMapper messageMapper;
     private final KnowledgeCardMapper cardMapper;
@@ -74,6 +94,7 @@ public class ChatService {
     public ChatService(
             AgentLoop agentLoop,
             CompanionToolFactory companionToolFactory,
+            RagSearchService ragSearchService,
             ChatSessionMapper sessionMapper,
             ChatMessageMapper messageMapper,
             KnowledgeCardMapper cardMapper,
@@ -85,6 +106,7 @@ public class ChatService {
     ) {
         this.agentLoop = agentLoop;
         this.companionToolFactory = companionToolFactory;
+        this.ragSearchService = ragSearchService;
         this.sessionMapper = sessionMapper;
         this.messageMapper = messageMapper;
         this.cardMapper = cardMapper;
@@ -116,9 +138,11 @@ public class ChatService {
                 return;
             }
 
-            // 2. 新建或校验复用草稿会话（review_status=0 待复盘）
+            // 2. 意图分流（纯翻译不查库且默认不沉淀卡片；若同会话后续追问技术原理则自动恢复待复盘）
             boolean isNewSession = request.sessionId() == null;
-            ChatSession session = resolveOrCreateSession(userId, request);
+            boolean pureTranslation = ChatIntentClassifier.isPureTranslation(request.selectedText(), request.question());
+            boolean explicitMemory = !pureTranslation && ChatIntentClassifier.isExplicitMemoryQuery(request.question());
+            ChatSession session = resolveOrCreateSession(userId, request, pureTranslation);
 
             // 3. 落库 USER 消息，并首包推送 meta 事件把 sessionId 给前端保存
             String userPrompt = formatUserPrompt(request, isNewSession);
@@ -132,41 +156,71 @@ public class ChatService {
 
             sendEvent(emitter, "meta", Map.of("sessionId", session.getId()));
 
-            // 4. 首次简短划词先查 Redis 高频缓存，命中直接秒回省 Token
-            boolean cacheEligible = isHotCacheEligible(isNewSession, request);
+            // 4. 首次简短划词或纯翻译先查 Redis 高频缓存，命中直接秒回省 Token
+            boolean cacheEligible = isHotCacheEligible(isNewSession, pureTranslation, request);
             if (cacheEligible) {
                 Optional<String> cached = chatRedisService.getHotAnswer(request.selectedText(), request.question());
                 if (cached.isPresent()) {
                     String answer = cached.get();
                     sendEvent(emitter, "delta", Map.of("content", answer));
                     ChatMessage saved = saveAssistantMessage(session.getId(), answer, List.of(), 0);
-                    sendEvent(emitter, "done", Map.of("messageId", saved.getId(), "tokenUsage", 0, "cached", true));
+                    Map<String, Object> cachedDone = new LinkedHashMap<>();
+                    cachedDone.put("messageId", saved.getId());
+                    cachedDone.put("tokenUsage", 0);
+                    cachedDone.put("cached", true);
+                    cachedDone.put("translationOnly", pureTranslation);
+                    sendEvent(emitter, "done", cachedDone);
                     emitter.complete();
                     return;
                 }
             }
 
-            // 5. 拉取当前会话最近历史消息，组装只读 4 工具集与 AgentContext
+            // 5. 拉取当前会话最近历史消息，并按意图装配工具集与异步并行盲区召回
             List<ChatMessage> recentDbMsgs = messageMapper.listRecentBySessionId(
                     session.getId(),
                     Math.max(2, properties.getChat().getHistoryLimit())
             );
             List<AgentMessage> history = toAgentHistory(recentDbMsgs);
-            // 按单次请求隔离只读工具集与 citedCardIds，避免异步线程串号
             Set<Long> citedCardIds = new LinkedHashSet<>();
-            ToolRegistry readOnlyTools = companionToolFactory.createForRequest(userId, citedCardIds);
 
-            AgentContext context = AgentContext.of(
-                    COMPANION_SYSTEM_PROMPT,
-                    history,
-                    readOnlyTools,
-                    properties.getChat().getMaxRounds()
-            );
+            // 方案 B：常规首轮伴学异步并行检索历史盲区，0 阻塞主回答首字输出；纯翻译直接跳过检索
+            CompletableFuture<List<CardSummaryHit>> parallelRecallFuture = null;
+            if (isNewSession && !pureTranslation && !explicitMemory) {
+                String recallQuery = buildRecallQuery(request.selectedText(), request.question());
+                if (!recallQuery.isEmpty()) {
+                    parallelRecallFuture = CompletableFuture.supplyAsync(() -> {
+                        try {
+                            return ragSearchService.hybridSearch(userId, recallQuery, 3);
+                        } catch (Exception ex) {
+                            log.debug("并行盲区召回失败，静默忽略: {}", ex.getMessage());
+                            return List.of();
+                        }
+                    }, chatSseExecutor);
+                }
+            }
+
+            ToolRegistry tools = pureTranslation
+                    ? ToolRegistry.empty()
+                    : companionToolFactory.createForRequest(userId, citedCardIds);
+            String systemPrompt = pureTranslation
+                    ? TRANSLATION_SYSTEM_PROMPT
+                    : (explicitMemory ? EXPLICIT_MEMORY_SYSTEM_PROMPT : FAST_COMPANION_SYSTEM_PROMPT);
+            int maxRounds = pureTranslation ? 1 : properties.getChat().getMaxRounds();
+
+            AgentContext context = AgentContext.of(systemPrompt, history, tools, maxRounds);
 
             // 6. 启动唯一 AgentLoop 内核，将内核事件实时转换为结构化 SSE 推送给前端
             AgentRunResult runResult = agentLoop.run(context, event -> forwardAgentEvent(emitter, event));
 
-            // 7. 若本轮精读了历史盲区卡片，推送 cited 事件供侧边栏渲染关联标签
+            // 7. 合并工具精读卡片与异步并行召回的高分盲区卡片，推送 cited 事件供前端底部展示
+            if (parallelRecallFuture != null) {
+                List<CardSummaryHit> parallelHits = awaitParallelRecall(parallelRecallFuture);
+                for (CardSummaryHit hit : parallelHits) {
+                    if (hit.score() >= PARALLEL_RECALL_MIN_SCORE && hit.cardId() != null) {
+                        citedCardIds.add(hit.cardId());
+                    }
+                }
+            }
             List<Long> citedList = List.copyOf(citedCardIds);
             if (!citedList.isEmpty()) {
                 List<KnowledgeCard> cards = cardMapper.findByIds(userId, citedList);
@@ -177,10 +231,12 @@ public class ChatService {
                                 "askCount", c.getAskCount() == null ? 1 : c.getAskCount()
                         ))
                         .toList();
-                sendEvent(emitter, "cited", Map.of("cards", cardViews));
+                if (!cardViews.isEmpty()) {
+                    sendEvent(emitter, "cited", Map.of("cards", cardViews));
+                }
             }
 
-            // 8. 落库 ASSISTANT 消息 + 累加 Redis 每日 Token + 写入高频缓存（仅无个人卡片引用且未熔断时）
+            // 8. 落库 ASSISTANT 消息 + 累加 Redis 每日 Token + 写入高频缓存
             ChatMessage assistantMsg = saveAssistantMessage(
                     session.getId(),
                     runResult.finalAnswer(),
@@ -198,6 +254,7 @@ public class ChatService {
             donePayload.put("tokenUsage", runResult.totalTokens());
             donePayload.put("rounds", runResult.rounds());
             donePayload.put("stoppedByGuard", runResult.stoppedByGuard());
+            donePayload.put("translationOnly", pureTranslation);
             sendEvent(emitter, "done", donePayload);
             emitter.complete();
         } catch (BizException ex) {
@@ -226,13 +283,21 @@ public class ChatService {
         return messageMapper.listBySessionId(sessionId);
     }
 
-    private ChatSession resolveOrCreateSession(Long userId, ChatStreamRequest request) {
+    private ChatSession resolveOrCreateSession(Long userId, ChatStreamRequest request, boolean pureTranslation) {
         if (request.sessionId() != null) {
             ChatSession existing = sessionMapper.findByIdAndUserId(request.sessionId(), userId);
             if (existing == null) {
                 throw new BizException("SESSION_NOT_FOUND", "会话不存在或无权访问");
             }
-            sessionMapper.touchUpdatedAt(existing.getId());
+            // 用户先翻译、后在同一会话里追问技术原理时，自动恢复为待复盘
+            if (!pureTranslation
+                    && existing.getReviewStatus() != null
+                    && existing.getReviewStatus() == ChatSession.REVIEW_IGNORED) {
+                sessionMapper.batchUpdateReviewStatus(userId, List.of(existing.getId()), ChatSession.REVIEW_PENDING);
+                existing.setReviewStatus(ChatSession.REVIEW_PENDING);
+            } else {
+                sessionMapper.touchUpdatedAt(existing.getId());
+            }
             return existing;
         }
         ChatSession session = new ChatSession();
@@ -240,9 +305,28 @@ public class ChatService {
         session.setTitle(buildTitle(request.question(), request.selectedText()));
         session.setSelectedText(safeTrim(request.selectedText()));
         session.setSourceUrl(safeTrim(request.sourceUrl()));
-        session.setReviewStatus(ChatSession.REVIEW_PENDING);
+        session.setReviewStatus(pureTranslation ? ChatSession.REVIEW_IGNORED : ChatSession.REVIEW_PENDING);
         sessionMapper.insert(session);
         return session;
+    }
+
+    private List<CardSummaryHit> awaitParallelRecall(CompletableFuture<List<CardSummaryHit>> future) {
+        try {
+            List<CardSummaryHit> hits = future.get(PARALLEL_RECALL_WAIT_MS, TimeUnit.MILLISECONDS);
+            return hits == null ? List.of() : hits;
+        } catch (Exception ex) {
+            future.cancel(true);
+            log.debug("并行盲区召回超时或中断，已跳过不阻塞结束事件: {}", ex.getMessage());
+            return List.of();
+        }
+    }
+
+    private static String buildRecallQuery(String selectedText, String question) {
+        String s = safeTrim(selectedText);
+        String q = safeTrim(question);
+        String combined = s.isEmpty() ? q : (q.isEmpty() ? s : s + " " + q);
+        String compact = combined.replaceAll("\\s+", " ").trim();
+        return compact.length() <= 200 ? compact : compact.substring(0, 200);
     }
 
     private ChatMessage saveAssistantMessage(Long sessionId, String answer, List<Long> citedCardIds, int tokenUsage)
@@ -326,11 +410,16 @@ public class ChatService {
         return sb.toString();
     }
 
-    private static boolean isHotCacheEligible(boolean isNewSession, ChatStreamRequest req) {
-        return isNewSession
-                && safeTrim(req.selectedText()).length() <= 120
-                && req.question().trim().length() <= 80
-                && safeTrim(req.sourceUrl()).isEmpty();
+    private static boolean isHotCacheEligible(boolean isNewSession, boolean pureTranslation, ChatStreamRequest req) {
+        if (!isNewSession || req.question().trim().length() > 80) {
+            return false;
+        }
+        String selected = safeTrim(req.selectedText());
+        if (pureTranslation) {
+            // 纯翻译与网页 URL 无关，放宽到 400 字句段均可走高频缓存秒回
+            return selected.length() <= 400;
+        }
+        return selected.length() <= 120 && safeTrim(req.sourceUrl()).isEmpty();
     }
 
     private static String buildTitle(String question, String selectedText) {

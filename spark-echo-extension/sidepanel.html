@@ -256,7 +256,9 @@
       background: var(--accent-soft);
       border: 1px solid var(--accent-border);
       color: #9C4326;
+      cursor: pointer;
     }
+    .cited-chip:hover { background: rgba(217, 119, 87, 0.22); }
     .err-box {
       padding: 7px 10px;
       border-radius: 8px;
@@ -416,6 +418,7 @@
         </div>
         <div class="selection-text" id="selectionPreview"></div>
         <div class="quick-chips">
+          <button class="quick-chip" data-q="翻译成中文">翻译成中文</button>
           <button class="quick-chip" data-q="用大白话讲透这段内容的核心原理和易错点">讲透原理</button>
           <button class="quick-chip" data-q="结合实际 Java/后端工程场景举个例子说明">举个实战例子</button>
           <button class="quick-chip" data-q="查一下我历史知识卡片里有没有相关老盲区，帮我串起来讲">串讲历史盲区</button>

@@ -22,6 +22,13 @@ class ReviewRuleFilterTest {
         ChatSession wordTranslate = new ChatSession();
         wordTranslate.setSelectedText("idempotent");
         assertTrue(filter.shouldIgnore(wordTranslate, List.of(msg("USER", "什么意思"))));
+
+        ChatSession sentenceTranslate = new ChatSession();
+        sentenceTranslate.setSelectedText("Eventually consistent reads may return stale data when replicas lag.");
+        assertTrue(filter.shouldIgnore(sentenceTranslate, List.of(msg(
+                "USER",
+                "【划选原文】\nEventually consistent reads may return stale data when replicas lag.\n【我的问题】\n翻译成中文"
+        ))));
     }
 
     @Test

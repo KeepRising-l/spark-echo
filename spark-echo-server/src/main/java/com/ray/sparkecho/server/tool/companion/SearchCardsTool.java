@@ -32,7 +32,7 @@ public class SearchCardsTool implements AgentTool {
     @Override
     public String description() {
         return "混合检索当前用户历史沉淀的知识卡片摘要（包含盲区频次 askCount）。"
-                + "回答技术概念前优先调用，确认用户以前是否踩过同类坑；若摘要不够详细再调用 read_card 读全文。";
+                + "仅在用户明确询问历史记录、老盲区或要求串讲以前问过的知识点时调用；日常普通提问无需主动先查。";
     }
 
     @Override

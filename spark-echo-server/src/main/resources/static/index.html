@@ -1158,6 +1158,7 @@
           <div class="composer-toolbar">
             <div class="toolbar-hint">
               <button type="button" class="attach-btn" id="toggleContextBtn" title="可选附带划选原文与来源链接">＋ 附带划选原文</button>
+              <button type="button" class="attach-btn" id="quickTranslateBtn" title="极速直译英文句段，不查知识库、不沉淀卡片">译 翻译成中文</button>
               <span><span class="kbd">Enter</span> 发送</span>
               <span><span class="kbd">Shift + Enter</span> 换行</span>
             </div>
@@ -1520,8 +1521,14 @@
           if (!cards || !cards.length) return;
           citedEl.style.display = 'flex';
           citedEl.innerHTML = cards.map(c =>
-            `<span class="cited-chip">📌 ${escapeHtml(c.title)} <span class="cited-count">已问 ${c.askCount} 次</span></span>`
+            `<span class="cited-chip" style="cursor:pointer;" data-card-id="${c.id}" title="点击查看历史盲区卡片全文">📌 ${escapeHtml(c.title)} <span class="cited-count">已问 ${c.askCount} 次</span></span>`
           ).join('');
+          citedEl.querySelectorAll('.cited-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+              const cid = chip.getAttribute('data-card-id');
+              if (cid) openCardModal(cid);
+            });
+          });
           scrollToBottom();
         },
         showError(msg) {
@@ -1658,6 +1665,7 @@
           if (payload.cached) parts.push('Redis 高频缓存命中');
           else parts.push(`${payload.tokenUsage ?? 0} tokens`);
           if (payload.rounds) parts.push(`${payload.rounds} 轮`);
+          if (payload.translationOnly) parts.push('纯翻译 · 不记入卡片');
           if (payload.stoppedByGuard) parts.push('触发熔断保护');
           view.setFooter(parts.join(' · '));
           break;
@@ -1901,11 +1909,30 @@
     };
     questionInput.addEventListener('input', autoResizeTextarea);
     questionInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
         sendChat();
       }
     });
+
+    $('quickTranslateBtn').onclick = () => {
+      if (state.streaming) return;
+      const sel = selectedTextInput.value.trim();
+      const curQ = questionInput.value.trim();
+      if (sel) {
+        questionInput.value = '翻译成中文';
+        sendChat();
+        return;
+      }
+      if (curQ) {
+        questionInput.value = curQ.startsWith('翻译') ? curQ : `翻译成中文：${curQ}`;
+        sendChat();
+        return;
+      }
+      setContextOpen(true);
+      questionInput.value = '翻译成中文';
+      selectedTextInput.focus();
+    };
 
     toggleContextBtn.onclick = () => {
       const next = !contextStrip.classList.contains('open');

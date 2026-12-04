@@ -273,7 +273,9 @@
       background: rgba(217, 119, 87, 0.11);
       border: 1px solid rgba(217, 119, 87, 0.30);
       color: #9C4326;
+      cursor: pointer;
     }
+    .cited-chip:hover { background: rgba(217, 119, 87, 0.22); }
     .err-box {
       padding: 7px 10px;
       border-radius: 8px;
@@ -439,6 +441,7 @@
         </div>
         <div class="selection-text" data-id="selectionPreview"></div>
         <div class="quick-chips">
+          <button type="button" class="quick-chip" data-q="翻译成中文">翻译成中文</button>
           <button type="button" class="quick-chip" data-q="用大白话讲透这段内容的核心原理和易错点">讲透原理</button>
           <button type="button" class="quick-chip" data-q="结合实际 Java/后端工程场景举个例子说明">举个实战例子</button>
           <button type="button" class="quick-chip" data-q="查一下我历史知识卡片里有没有相关老盲区，帮我串起来讲">串讲历史盲区</button>
@@ -728,8 +731,13 @@
       showCited(cards) {
         if (!cards?.length) return;
         citedEl.innerHTML = cards
-          .map((c) => `<span class="cited-chip">📌 ${escapeHtml(c.title)} · 已问 ${c.askCount} 次</span>`)
+          .map((c) => `<button type="button" class="cited-chip" data-title="${escapeHtml(c.title)}" title="点击结合此老盲区深讲">📌 ${escapeHtml(c.title)} · 已问 ${c.askCount} 次</button>`)
           .join("");
+        citedEl.querySelectorAll(".cited-chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            sendChat(`结合我的历史知识卡片《${chip.dataset.title}》，帮我把这次的问题和老盲区串起来讲透`);
+          });
+        });
         chatList.scrollTop = chatList.scrollHeight;
       },
       showError(msg) {
@@ -783,6 +791,7 @@
         if (payload.messageId) parts.push(`#${payload.messageId}`);
         parts.push(payload.cached ? "高频缓存" : `${payload.tokenUsage ?? 0} tokens`);
         if (payload.rounds) parts.push(`${payload.rounds} 轮`);
+        if (payload.translationOnly) parts.push("纯翻译 · 不记入卡片");
         view.setFooter(parts.join(" · "));
         return "done";
       }

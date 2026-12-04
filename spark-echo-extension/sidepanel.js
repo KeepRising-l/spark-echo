@@ -233,8 +233,13 @@ function appendAssistantBlock() {
     showCited(cards) {
       if (!cards?.length) return;
       citedEl.innerHTML = cards
-        .map((c) => `<span class="cited-chip">📌 ${escapeHtml(c.title)} · 已问 ${c.askCount} 次</span>`)
+        .map((c) => `<button type="button" class="cited-chip" data-title="${escapeHtml(c.title)}" title="点击结合此老盲区深讲">📌 ${escapeHtml(c.title)} · 已问 ${c.askCount} 次</button>`)
         .join("");
+      citedEl.querySelectorAll(".cited-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          sendChat(`结合我的历史知识卡片《${chip.dataset.title}》，帮我把这次的问题和老盲区串起来讲透`);
+        });
+      });
       chatList.scrollTop = chatList.scrollHeight;
     },
     showError(msg) {
@@ -378,6 +383,7 @@ function handleFrame(frame, view) {
       if (payload.messageId) parts.push(`#${payload.messageId}`);
       parts.push(payload.cached ? "高频缓存" : `${payload.tokenUsage ?? 0} tokens`);
       if (payload.rounds) parts.push(`${payload.rounds} 轮`);
+      if (payload.translationOnly) parts.push("纯翻译 · 不记入卡片");
       view.setFooter(parts.join(" · "));
       return "done";
     }

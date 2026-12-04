@@ -123,7 +123,7 @@ class ChatServiceTest {
                 stubLlm, ragSearchService, sessionMapper, messageMapper, cardMapper, userMapper, redisService
         );
 
-        chatService.executeStream(1L, new ChatStreamRequest(null, "三级缓存", "https://docs.spring.io", "怎么解决循环依赖"), new SseEmitter());
+        chatService.executeStream(1L, new ChatStreamRequest(null, "三级缓存", "https://docs.spring.io", "查一下我历史盲区，怎么解决循环依赖"), new SseEmitter());
 
         // 校验 USER + ASSISTANT 共落库 2 条消息，且 ASSISTANT 携带 cited_card_ids=[12] 与 tokenUsage=300
         ArgumentCaptor<ChatMessage> msgCaptor = ArgumentCaptor.forClass(ChatMessage.class);
@@ -218,6 +218,126 @@ class ChatServiceTest {
         assertEquals("你好！有什么想聊或想查的随时问我。", msgCaptor.getAllValues().get(1).getContent());
     }
 
+    @Test
+    void executeStreamSkipsRagAndMarksIgnoredForPureTranslationThenRestoresOnFollowUp() {
+        ChatSessionMapper sessionMapper = mock(ChatSessionMapper.class);
+        ChatMessageMapper messageMapper = mock(ChatMessageMapper.class);
+        KnowledgeCardMapper cardMapper = mock(KnowledgeCardMapper.class);
+        SysUserMapper userMapper = mock(SysUserMapper.class);
+        ChatRedisService redisService = mock(ChatRedisService.class);
+        RagSearchService ragSearchService = mock(RagSearchService.class);
+
+        when(userMapper.findDailyTokenLimit(1L)).thenReturn(100_000);
+        when(redisService.isDailyTokenLimitExceeded(1L, 100_000)).thenReturn(false);
+        when(redisService.getHotAnswer(any(), any())).thenReturn(Optional.empty());
+
+        ChatSession created = new ChatSession();
+        doAnswer(inv -> {
+            ChatSession s = inv.getArgument(0);
+            s.setId(404L);
+            created.setId(404L);
+            created.setUserId(s.getUserId());
+            created.setReviewStatus(s.getReviewStatus());
+            return 1;
+        }).when(sessionMapper).insert(any(ChatSession.class));
+        when(sessionMapper.findByIdAndUserId(404L, 1L)).thenReturn(created);
+
+        AtomicInteger msgId = new AtomicInteger(800);
+        doAnswer(inv -> {
+            ChatMessage m = inv.getArgument(0);
+            m.setId((long) msgId.incrementAndGet());
+            return 1;
+        }).when(messageMapper).insert(any(ChatMessage.class));
+
+        ChatMessage userDbMsg = new ChatMessage();
+        userDbMsg.setRole("USER");
+        userDbMsg.setContent("翻译成中文");
+        when(messageMapper.listRecentBySessionId(eq(404L), anyInt())).thenReturn(List.of(userDbMsg));
+
+        LlmClient stubLlm = (msgs, tools, onDelta) -> {
+            // 纯翻译首轮不挂载任何工具，保证 1 轮极速直出
+            if (msgs.get(0).content().contains("翻译助手")) {
+                assertTrue(tools.isEmpty(), "纯翻译模式不应挂载任何工具");
+            }
+            onDelta.accept("最终一致性读可能返回旧数据。");
+            return new LlmResponse("最终一致性读可能返回旧数据。", List.of(), "stop", 40);
+        };
+
+        ChatService chatService = buildService(
+                stubLlm, ragSearchService, sessionMapper, messageMapper, cardMapper, userMapper, redisService
+        );
+
+        // 1. 纯翻译：review_status 直接置为 2（已忽略），且绝不调用 RAG 检索
+        chatService.executeStream(
+                1L,
+                new ChatStreamRequest(null, "Eventually consistent reads may return stale data.", "https://docs.example.com", "翻译成中文"),
+                new SseEmitter()
+        );
+        assertEquals(ChatSession.REVIEW_IGNORED, created.getReviewStatus());
+        verify(ragSearchService, never()).hybridSearch(any(), any(), anyInt());
+
+        // 2. 同会话后续追问技术原理：自动把 review_status 从 2 恢复为 0（待复盘）
+        chatService.executeStream(
+                1L,
+                new ChatStreamRequest(404L, null, null, "这里主从复制延迟导致读到旧数据的底层原理是什么？"),
+                new SseEmitter()
+        );
+        verify(sessionMapper).batchUpdateReviewStatus(1L, List.of(404L), ChatSession.REVIEW_PENDING);
+    }
+
+    @Test
+    void executeStreamAttachesHighScoreParallelRecallWithoutBlockingFirstRound() {
+        ChatSessionMapper sessionMapper = mock(ChatSessionMapper.class);
+        ChatMessageMapper messageMapper = mock(ChatMessageMapper.class);
+        KnowledgeCardMapper cardMapper = mock(KnowledgeCardMapper.class);
+        SysUserMapper userMapper = mock(SysUserMapper.class);
+        ChatRedisService redisService = mock(ChatRedisService.class);
+        RagSearchService ragSearchService = mock(RagSearchService.class);
+
+        when(userMapper.findDailyTokenLimit(1L)).thenReturn(100_000);
+        when(redisService.isDailyTokenLimitExceeded(1L, 100_000)).thenReturn(false);
+        when(redisService.getHotAnswer(any(), any())).thenReturn(Optional.empty());
+
+        doAnswer(inv -> {
+            ChatSession s = inv.getArgument(0);
+            s.setId(505L);
+            return 1;
+        }).when(sessionMapper).insert(any(ChatSession.class));
+        doAnswer(inv -> {
+            ChatMessage m = inv.getArgument(0);
+            m.setId(901L);
+            return 1;
+        }).when(messageMapper).insert(any(ChatMessage.class));
+
+        ChatMessage userDbMsg = new ChatMessage();
+        userDbMsg.setRole("USER");
+        userDbMsg.setContent("讲透 HNSW 原理");
+        when(messageMapper.listRecentBySessionId(eq(505L), anyInt())).thenReturn(List.of(userDbMsg));
+
+        // 并行召回返回 1 条高分卡(0.88) + 1 条低分噪音卡(0.55)，仅高分卡应进入 cited
+        when(ragSearchService.hybridSearch(eq(1L), any(), eq(3))).thenReturn(List.of(
+                new CardSummaryHit(33L, "HNSW 索引原理", "[\"pgvector\"]", 2, "分层小世界图", 0.88, "HYBRID"),
+                new CardSummaryHit(44L, "无关卡片", "[]", 1, "噪音", 0.55, "KEYWORD")
+        ));
+        KnowledgeCard card33 = new KnowledgeCard();
+        card33.setId(33L);
+        card33.setTitle("HNSW 索引原理");
+        card33.setAskCount(2);
+        when(cardMapper.findByIds(1L, List.of(33L))).thenReturn(List.of(card33));
+
+        ChatService chatService = buildService(
+                (msgs, tools, onDelta) -> new LlmResponse("HNSW 是分层可导航小世界图。", List.of(), "stop", 60),
+                ragSearchService, sessionMapper, messageMapper, cardMapper, userMapper, redisService
+        );
+
+        chatService.executeStream(1L, new ChatStreamRequest(null, "HNSW", null, "讲透原理"), new SseEmitter());
+
+        ArgumentCaptor<ChatMessage> msgCaptor = ArgumentCaptor.forClass(ChatMessage.class);
+        verify(messageMapper, times(2)).insert(msgCaptor.capture());
+        assertEquals("[33]", msgCaptor.getAllValues().get(1).getCitedCardIdsJson());
+        verify(cardMapper).findByIds(1L, List.of(33L));
+    }
+
     private static ChatService buildService(
             LlmClient llmClient,
             RagSearchService ragSearchService,
@@ -233,6 +353,7 @@ class ChatServiceTest {
         return new ChatService(
                 new AgentLoop(llmClient, objectMapper),
                 toolFactory,
+                ragSearchService,
                 sessionMapper,
                 messageMapper,
                 cardMapper,
@@ -240,7 +361,7 @@ class ChatServiceTest {
                 redisService,
                 props,
                 objectMapper,
-                Executors.newSingleThreadExecutor()
+                Executors.newFixedThreadPool(2)
         );
     }
 }

@@ -28,7 +28,7 @@ public class OpenAiEmbeddingClient implements EmbeddingClient {
     public OpenAiEmbeddingClient(SparkEchoProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
         this.objectMapper = objectMapper;
-        this.httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
+        this.httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     }
 
     @Override
@@ -59,7 +59,7 @@ public class OpenAiEmbeddingClient implements EmbeddingClient {
             // 2. 发送 POST 请求到外部 Embedding 服务
             String json = objectMapper.writeValueAsString(body);
             HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/embeddings"))
-                    .timeout(Duration.ofSeconds(20))
+                    .timeout(Duration.ofSeconds(8))
                     .header("Content-Type", "application/json")
                     .header("Authorization", "Bearer " + cfg.getApiKey())
                     .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
