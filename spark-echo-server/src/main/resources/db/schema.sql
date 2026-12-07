@@ -70,12 +70,18 @@ CREATE TABLE IF NOT EXISTS knowledge_card (
     title              VARCHAR(200) NOT NULL,
     summary            TEXT         NOT NULL, -- 干净的 Markdown 总结
     tags               JSONB        NOT NULL DEFAULT '[]'::jsonb,
+    domain             VARCHAR(64)  NOT NULL DEFAULT '其他', -- 受控一级知识体系
+    mastery_status     VARCHAR(16)  NOT NULL DEFAULT 'LEARNING', -- LEARNING / MASTERED
     ask_count          INT          NOT NULL DEFAULT 1, -- 反复问到的盲区频次
     source_session_ids JSONB        NOT NULL DEFAULT '[]'::jsonb,
     last_asked_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    last_reviewed_at   TIMESTAMPTZ,
     created_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS idx_card_user_domain
+    ON knowledge_card (user_id, domain);
 
 CREATE INDEX IF NOT EXISTS idx_user_ask_count
     ON knowledge_card (user_id, ask_count DESC);

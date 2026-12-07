@@ -51,7 +51,7 @@ public class ReviewService {
             2. 对明显无长期价值的闲聊、一次性吐槽或纯水对话，调用 ignore_sessions 标记忽略。
             3. 对每个有价值的知识点，建卡前必须先调用 search_similar_cards 查重：
                - 若命中高度相似的老卡片（同一核心概念），调用 merge_knowledge_card 融合新理解并让盲区计数 +1；
-               - 若无相似老卡片，调用 create_knowledge_card 沉淀为新知识卡片（Markdown 总结要清晰、精炼、直击易错点）。
+               - 若无相似老卡片，调用 create_knowledge_card 沉淀为新知识卡片（必须从工具定义的固定 domain 枚举中选出最匹配的一级知识体系，Markdown 总结要清晰、精炼、直击易错点）。
             4. 确保传入的每一条待复盘 sessionId 都被 create / merge / ignore 其中之一处理，不遗漏。
             5. 所有会话处理完成后，最后调用一次 save_daily_report，生成今日复盘总览 Markdown 与 1~3 道带答案解析的自测题。
             """;

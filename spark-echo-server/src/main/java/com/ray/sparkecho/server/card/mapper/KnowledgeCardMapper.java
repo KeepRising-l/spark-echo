@@ -1,5 +1,6 @@
 package com.ray.sparkecho.server.card.mapper;
 
+import com.ray.sparkecho.server.card.dto.DomainStat;
 import com.ray.sparkecho.server.card.entity.KnowledgeCard;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -14,8 +15,14 @@ import java.util.List;
 public interface KnowledgeCardMapper {
 
     @Insert("""
-            INSERT INTO knowledge_card (user_id, title, summary, tags, ask_count, source_session_ids)
-            VALUES (#{userId}, #{title}, #{summary}, CAST(#{tagsJson} AS jsonb), #{askCount}, CAST(#{sourceSessionIdsJson} AS jsonb))
+            INSERT INTO knowledge_card (
+                user_id, title, summary, tags, domain, mastery_status, ask_count, source_session_ids
+            )
+            VALUES (
+                #{userId}, #{title}, #{summary}, CAST(#{tagsJson} AS jsonb),
+                COALESCE(#{domain}, '其他'), COALESCE(#{masteryStatus}, 'LEARNING'),
+                #{askCount}, CAST(#{sourceSessionIdsJson} AS jsonb)
+            )
             """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(KnowledgeCard card);
@@ -25,6 +32,8 @@ public interface KnowledgeCardMapper {
             SET title = #{title},
                 summary = #{summary},
                 tags = CAST(#{tagsJson} AS jsonb),
+                domain = COALESCE(#{domain}, domain),
+                mastery_status = 'LEARNING',
                 ask_count = ask_count + 1,
                 source_session_ids = CAST(#{sourceSessionIdsJson} AS jsonb),
                 last_asked_at = NOW(),
@@ -35,14 +44,31 @@ public interface KnowledgeCardMapper {
 
     @Select("""
             <script>
-            SELECT id, user_id, title, summary, tags::text AS tags_json, ask_count,
-                   source_session_ids::text AS source_session_ids_json, last_asked_at, created_at, updated_at
+            SELECT id, user_id, title, summary, tags::text AS tags_json, domain, mastery_status, ask_count,
+                   source_session_ids::text AS source_session_ids_json,
+                   last_asked_at, last_reviewed_at, created_at, updated_at
             FROM knowledge_card
             WHERE user_id = #{userId}
+            <if test="domain != null and domain != ''">
+              AND domain = #{domain}
+            </if>
+            <if test="status != null and status != ''">
+              AND mastery_status = #{status}
+            </if>
+            <if test="dueOnly">
+              AND (mastery_status = 'LEARNING' OR last_reviewed_at IS NULL OR last_reviewed_at &lt; NOW() - INTERVAL '7 days')
+            </if>
             <if test="keyword != null and keyword != ''">
               AND (title ILIKE '%' || #{keyword} || '%' OR summary ILIKE '%' || #{keyword} || '%')
             </if>
             <choose>
+              <when test="sort == 'review'">
+                ORDER BY
+                  CASE WHEN mastery_status = 'LEARNING' THEN 0 ELSE 1 END ASC,
+                  ask_count DESC,
+                  CASE WHEN last_reviewed_at IS NULL OR last_reviewed_at &lt; NOW() - INTERVAL '7 days' THEN 0 ELSE 1 END ASC,
+                  last_asked_at DESC
+              </when>
               <when test="sort == 'ask_count'">
                 ORDER BY ask_count DESC, last_asked_at DESC
               </when>
@@ -55,6 +81,9 @@ public interface KnowledgeCardMapper {
             """)
     List<KnowledgeCard> listByUser(
             @Param("userId") Long userId,
+            @Param("domain") String domain,
+            @Param("status") String status,
+            @Param("dueOnly") boolean dueOnly,
             @Param("sort") String sort,
             @Param("keyword") String keyword,
             @Param("limit") int limit,
@@ -62,8 +91,64 @@ public interface KnowledgeCardMapper {
     );
 
     @Select("""
-            SELECT id, user_id, title, summary, tags::text AS tags_json, ask_count,
-                   source_session_ids::text AS source_session_ids_json, last_asked_at, created_at, updated_at
+            SELECT domain,
+                   COUNT(*)::int AS total,
+                   COUNT(*) FILTER (WHERE mastery_status = 'LEARNING')::int AS learning_count,
+                   COUNT(*) FILTER (WHERE mastery_status = 'MASTERED')::int AS mastered_count,
+                   COUNT(*) FILTER (
+                       WHERE mastery_status = 'LEARNING'
+                          OR last_reviewed_at IS NULL
+                          OR last_reviewed_at < NOW() - INTERVAL '7 days'
+                   )::int AS due_review_count
+            FROM knowledge_card
+            WHERE user_id = #{userId}
+            GROUP BY domain
+            """)
+    List<DomainStat> countByDomain(@Param("userId") Long userId);
+
+    @Update("""
+            <script>
+            UPDATE knowledge_card
+            SET updated_at = NOW()
+            <if test="domain != null and domain != ''">
+              , domain = #{domain}
+            </if>
+            <if test="masteryStatus != null and masteryStatus != ''">
+              , mastery_status = #{masteryStatus}
+              , last_reviewed_at = NOW()
+            </if>
+            WHERE id = #{cardId} AND user_id = #{userId}
+            </script>
+            """)
+    int updateMeta(
+            @Param("userId") Long userId,
+            @Param("cardId") Long cardId,
+            @Param("domain") String domain,
+            @Param("masteryStatus") String masteryStatus
+    );
+
+    @Select("""
+            SELECT id, user_id, title, summary, tags::text AS tags_json, domain, mastery_status, ask_count,
+                   source_session_ids::text AS source_session_ids_json,
+                   last_asked_at, last_reviewed_at, created_at, updated_at
+            FROM knowledge_card
+            WHERE user_id = #{userId} AND domain = '其他'
+            ORDER BY id ASC
+            LIMIT #{limit}
+            """)
+    List<KnowledgeCard> listLegacyUncategorized(@Param("userId") Long userId, @Param("limit") int limit);
+
+    @Update("""
+            UPDATE knowledge_card
+            SET domain = #{domain}, updated_at = NOW()
+            WHERE id = #{cardId} AND user_id = #{userId}
+            """)
+    int updateDomain(@Param("userId") Long userId, @Param("cardId") Long cardId, @Param("domain") String domain);
+
+    @Select("""
+            SELECT id, user_id, title, summary, tags::text AS tags_json, domain, mastery_status, ask_count,
+                   source_session_ids::text AS source_session_ids_json,
+                   last_asked_at, last_reviewed_at, created_at, updated_at
             FROM knowledge_card
             WHERE user_id = #{userId} AND id = #{cardId}
             """)
@@ -74,8 +159,9 @@ public interface KnowledgeCardMapper {
      * 并按 word_similarity 相关性降序排列，避免全表扫描和词序敏感问题。
      */
     @Select("""
-            SELECT id, user_id, title, summary, tags::text AS tags_json, ask_count,
-                   source_session_ids::text AS source_session_ids_json, last_asked_at, created_at, updated_at
+            SELECT id, user_id, title, summary, tags::text AS tags_json, domain, mastery_status, ask_count,
+                   source_session_ids::text AS source_session_ids_json,
+                   last_asked_at, last_reviewed_at, created_at, updated_at
             FROM knowledge_card
             WHERE user_id = #{userId}
               AND (
@@ -99,8 +185,9 @@ public interface KnowledgeCardMapper {
      * 兜底关键词检索：当受限云数据库未安装 pg_trgm 扩展时自动降级使用纯 ILIKE，确保检索永不报错。
      */
     @Select("""
-            SELECT id, user_id, title, summary, tags::text AS tags_json, ask_count,
-                   source_session_ids::text AS source_session_ids_json, last_asked_at, created_at, updated_at
+            SELECT id, user_id, title, summary, tags::text AS tags_json, domain, mastery_status, ask_count,
+                   source_session_ids::text AS source_session_ids_json,
+                   last_asked_at, last_reviewed_at, created_at, updated_at
             FROM knowledge_card
             WHERE user_id = #{userId}
               AND (title ILIKE '%' || #{keyword} || '%' OR summary ILIKE '%' || #{keyword} || '%')
@@ -115,8 +202,9 @@ public interface KnowledgeCardMapper {
 
     @Select("""
             <script>
-            SELECT id, user_id, title, summary, tags::text AS tags_json, ask_count,
-                   source_session_ids::text AS source_session_ids_json, last_asked_at, created_at, updated_at
+            SELECT id, user_id, title, summary, tags::text AS tags_json, domain, mastery_status, ask_count,
+                   source_session_ids::text AS source_session_ids_json,
+                   last_asked_at, last_reviewed_at, created_at, updated_at
             FROM knowledge_card
             WHERE user_id = #{userId}
               AND id IN

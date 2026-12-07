@@ -89,10 +89,12 @@ class ReviewServiceTest {
         oldCard.setId(12L);
         oldCard.setUserId(1L);
         oldCard.setTitle("Spring 三级缓存");
+        oldCard.setDomain("Spring生态");
+        oldCard.setMasteryStatus("MASTERED");
         oldCard.setAskCount(2);
         oldCard.setSourceSessionIdsJson("[9]");
         when(cardMapper.findByIdAndUserId(1L, 12L)).thenReturn(oldCard);
-        when(ragChunkService.reindexCard(eq(1L), any(), anyString(), anyString())).thenReturn(1);
+        when(ragChunkService.reindexCard(eq(1L), any(), anyString(), anyString(), anyString(), anyString())).thenReturn(1);
 
         AtomicInteger turn = new AtomicInteger();
         LlmClient stubLlm = (msgs, tools, delta) -> {
@@ -105,7 +107,7 @@ class ReviewServiceTest {
             if (n == 2) {
                 return new LlmResponse("", List.of(
                         new ToolCall("t2", "create_knowledge_card",
-                                "{\"title\":\"pgvector HNSW 索引\",\"summary\":\"分层可导航小世界图索引\",\"tags\":[\"PostgreSQL\",\"RAG\"],\"sourceSessionIds\":[2]}"),
+                                "{\"title\":\"pgvector HNSW 索引\",\"domain\":\"AI Agent与RAG\",\"summary\":\"分层可导航小世界图索引\",\"tags\":[\"PostgreSQL\",\"RAG\"],\"sourceSessionIds\":[2]}"),
                         new ToolCall("t3", "merge_knowledge_card",
                                 "{\"cardId\":12,\"title\":\"Spring 三级缓存\",\"mergedSummary\":\"补充了循环依赖代理时机\",\"tags\":[\"Spring\"],\"sourceSessionIds\":[3]}")
                 ), "tool_calls", 140);
@@ -133,13 +135,18 @@ class ReviewServiceTest {
 
         // 1. 规则快筛忽略会话 #1
         verify(sessionMapper).batchUpdateReviewStatus(1L, List.of(1L), ChatSession.REVIEW_IGNORED);
-        // 2. 新建卡片 #88 并重建向量，归档会话 #2
-        verify(cardMapper).insert(any(KnowledgeCard.class));
-        verify(ragChunkService).reindexCard(eq(1L), eq(88L), eq("pgvector HNSW 索引"), anyString(), anyString());
+        // 2. 新建卡片 #88（带知识域与初始 LEARNING 状态）并重建向量，归档会话 #2
+        ArgumentCaptor<KnowledgeCard> insertedCaptor = ArgumentCaptor.forClass(KnowledgeCard.class);
+        verify(cardMapper).insert(insertedCaptor.capture());
+        assertEquals("AI Agent与RAG", insertedCaptor.getValue().getDomain());
+        assertEquals("LEARNING", insertedCaptor.getValue().getMasteryStatus());
+        verify(ragChunkService).reindexCard(eq(1L), eq(88L), eq("AI Agent与RAG"), eq("pgvector HNSW 索引"), anyString(), anyString());
         verify(sessionMapper).batchUpdateReviewStatus(1L, List.of(2L), ChatSession.REVIEW_ARCHIVED);
-        // 3. 合并老盲区卡片 #12 并重建向量，归档会话 #3
-        verify(cardMapper).updateMergedCard(any(KnowledgeCard.class));
-        verify(ragChunkService).reindexCard(eq(1L), eq(12L), eq("Spring 三级缓存"), anyString(), anyString());
+        // 3. 合并老盲区卡片 #12（状态重置回 LEARNING）并重建向量，归档会话 #3
+        ArgumentCaptor<KnowledgeCard> mergedCaptor = ArgumentCaptor.forClass(KnowledgeCard.class);
+        verify(cardMapper).updateMergedCard(mergedCaptor.capture());
+        assertEquals("LEARNING", mergedCaptor.getValue().getMasteryStatus());
+        verify(ragChunkService).reindexCard(eq(1L), eq(12L), eq("Spring生态"), eq("Spring 三级缓存"), anyString(), anyString());
         verify(sessionMapper).batchUpdateReviewStatus(1L, List.of(3L), ChatSession.REVIEW_ARCHIVED);
         // 4. 保存日报，校验统计数与自测题
         ArgumentCaptor<DailyReviewReport> reportCaptor = ArgumentCaptor.forClass(DailyReviewReport.class);

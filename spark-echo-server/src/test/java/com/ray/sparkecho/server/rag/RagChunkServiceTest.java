@@ -92,6 +92,21 @@ class RagChunkServiceTest {
         verify(chunkMapper, never()).insert(eq(1L), eq(12L), anyInt(), anyString(), anyString());
     }
 
+    @Test
+    void splitChunksWithContextIncludesDomainHeaderWhenPresent() {
+        List<String> chunks = RagChunkService.splitChunksWithContext(
+                "Java并发与JUC",
+                "ReentrantLock 公平锁与非公平锁",
+                "[\"AQS\",\"JUC\"]",
+                "非公平锁在抢锁时先直接 CAS，减少线程上下文切换。",
+                220,
+                40
+        );
+
+        assertEquals(1, chunks.size());
+        assertTrue(chunks.get(0).startsWith("[知识域: Java并发与JUC | 标题: ReentrantLock 公平锁与非公平锁 | 标签: AQS, JUC]\n"));
+    }
+
     private static Long anyLongOrEq(Long id) {
         return eq(id);
     }

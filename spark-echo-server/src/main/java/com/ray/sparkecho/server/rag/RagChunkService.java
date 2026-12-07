@@ -42,7 +42,11 @@ public class RagChunkService {
     }
 
     public int reindexCard(Long userId, Long cardId, String title, String summary) {
-        return reindexCard(userId, cardId, title, "[]", summary);
+        return reindexCard(userId, cardId, null, title, "[]", summary);
+    }
+
+    public int reindexCard(Long userId, Long cardId, String title, String tagsJson, String summary) {
+        return reindexCard(userId, cardId, null, title, tagsJson, summary);
     }
 
     /**
@@ -51,13 +55,14 @@ public class RagChunkService {
      * 2) 全部成功后再开毫秒级短事务 delete 旧切片 + insert 新切片；
      * 3) 若远程 Embedding 失败，不删旧切片，保留旧索引可用。
      */
-    public int reindexCard(Long userId, Long cardId, String title, String tagsJson, String summary) {
+    public int reindexCard(Long userId, Long cardId, String domain, String title, String tagsJson, String summary) {
         if (!embeddingClient.isConfigured()) {
             log.warn("未配置 Embedding API Key，跳过卡片 #{} 向量写入（仍支持关键词检索）", cardId);
             return 0;
         }
 
         List<String> chunks = splitChunksWithContext(
+                domain,
                 title,
                 tagsJson,
                 summary,
@@ -100,9 +105,20 @@ public class RagChunkService {
 
     /**
      * Contextual Chunking（上下文注入滑动窗口切块）：
-     * 在每个切片头部注入卡片标题与标签，并在正文内按自然标点断句 + overlap 重叠防语义断裂。
+     * 在每个切片头部注入卡片知识域、标题与标签，并在正文内按自然标点断句 + overlap 重叠防语义断裂。
      */
     static List<String> splitChunksWithContext(
+            String title,
+            String tagsJson,
+            String summary,
+            int chunkSize,
+            int overlap
+    ) {
+        return splitChunksWithContext(null, title, tagsJson, summary, chunkSize, overlap);
+    }
+
+    static List<String> splitChunksWithContext(
+            String domain,
             String title,
             String tagsJson,
             String summary,
@@ -115,7 +131,7 @@ public class RagChunkService {
             return List.of();
         }
 
-        String header = buildContextHeader(safeTitle, tagsJson);
+        String header = buildContextHeader(domain, safeTitle, tagsJson);
         if (body.isEmpty()) {
             return List.of(header.trim());
         }
@@ -151,17 +167,26 @@ public class RagChunkService {
     }
 
     static String buildContextHeader(String title, String tagsJson) {
+        return buildContextHeader(null, title, tagsJson);
+    }
+
+    static String buildContextHeader(String domain, String title, String tagsJson) {
+        String safeDomain = domain == null ? "" : domain.trim();
         String cleanTags = formatTags(tagsJson);
-        if (title.isEmpty() && cleanTags.isEmpty()) {
+        List<String> parts = new ArrayList<>(3);
+        if (!safeDomain.isEmpty()) {
+            parts.add("知识域: " + safeDomain);
+        }
+        if (!title.isEmpty()) {
+            parts.add("标题: " + title);
+        }
+        if (!cleanTags.isEmpty()) {
+            parts.add("标签: " + cleanTags);
+        }
+        if (parts.isEmpty()) {
             return "";
         }
-        if (cleanTags.isEmpty()) {
-            return "[标题: " + title + "]\n";
-        }
-        if (title.isEmpty()) {
-            return "[标签: " + cleanTags + "]\n";
-        }
-        return "[标题: " + title + " | 标签: " + cleanTags + "]\n";
+        return "[" + String.join(" | ", parts) + "]\n";
     }
 
     private static String formatTags(String tagsJson) {

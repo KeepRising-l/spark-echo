@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ray.sparkecho.agent.tool.AgentTool;
+import com.ray.sparkecho.server.card.KnowledgeDomains;
 import com.ray.sparkecho.server.card.entity.KnowledgeCard;
 import com.ray.sparkecho.server.card.mapper.KnowledgeCardMapper;
 import com.ray.sparkecho.server.chat.entity.ChatSession;
@@ -60,6 +61,11 @@ public class MergeKnowledgeCardTool implements AgentTool {
                 "properties", Map.of(
                         "cardId", Map.of("type", "integer", "description", "search_similar_cards 命中的已有卡片 ID"),
                         "title", Map.of("type", "string", "description", "更新后的知识点标题（可沿用原标题）"),
+                        "domain", Map.of(
+                                "type", "string",
+                                "enum", KnowledgeDomains.ALL_DOMAINS,
+                                "description", "可选：若老卡片原分类为「其他」或不够准确，可顺便归正到准确的一级知识体系"
+                        ),
                         "mergedSummary", Map.of("type", "string", "description", "融合旧知识与本次新追问后的完整 Markdown 总结"),
                         "tags", Map.of("type", "array", "items", Map.of("type", "string"), "description", "更新后的标签列表"),
                         "sourceSessionIds", Map.of("type", "array", "items", Map.of("type", "integer"), "description", "本次新增的会话 ID 列表")
@@ -86,6 +92,15 @@ public class MergeKnowledgeCardTool implements AgentTool {
         existing.setTitle(title.isEmpty() ? existing.getTitle() : title);
         existing.setSummary(mergedSummary);
 
+        String rawDomain = arguments.path("domain").asText("").trim();
+        if (!rawDomain.isEmpty()) {
+            existing.setDomain(KnowledgeDomains.normalizeDomain(rawDomain));
+        } else if (existing.getDomain() == null || existing.getDomain().isBlank()) {
+            existing.setDomain(KnowledgeDomains.DEFAULT_DOMAIN);
+        }
+        // 老盲区被再次问到，自动重置为待巩固
+        existing.setMasteryStatus(KnowledgeDomains.STATUS_LEARNING);
+
         List<String> newTags = CreateKnowledgeCardTool.readStringList(arguments.path("tags"));
         if (!newTags.isEmpty()) {
             existing.setTagsJson(objectMapper.writeValueAsString(newTags));
@@ -101,7 +116,9 @@ public class MergeKnowledgeCardTool implements AgentTool {
         existing.setSourceSessionIdsJson(objectMapper.writeValueAsString(mergedSessions));
 
         cardMapper.updateMergedCard(existing);
-        int chunks = ragChunkService.reindexCard(userId, existing.getId(), existing.getTitle(), existing.getTagsJson(), existing.getSummary());
+        int chunks = ragChunkService.reindexCard(
+                userId, existing.getId(), existing.getDomain(), existing.getTitle(), existing.getTagsJson(), existing.getSummary()
+        );
         sessionMapper.batchUpdateReviewStatus(userId, newSessionIds, ChatSession.REVIEW_ARCHIVED);
         stats.recordMergedCard(newSessionIds);
 
@@ -109,6 +126,8 @@ public class MergeKnowledgeCardTool implements AgentTool {
         return objectMapper.writeValueAsString(Map.of(
                 "cardId", existing.getId(),
                 "title", existing.getTitle(),
+                "domain", existing.getDomain(),
+                "masteryStatus", KnowledgeDomains.STATUS_LEARNING,
                 "askCount", newAskCount,
                 "reindexedChunks", chunks
         ));
