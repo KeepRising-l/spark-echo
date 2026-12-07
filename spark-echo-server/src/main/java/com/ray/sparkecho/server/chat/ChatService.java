@@ -283,6 +283,23 @@ public class ChatService {
         return messageMapper.listBySessionId(sessionId);
     }
 
+    /**
+     * 删除单条历史草稿会话（chat_message 级联删除，成品区 knowledge_card 不受影响）。
+     */
+    public void deleteSession(Long userId, Long sessionId) {
+        int deleted = sessionMapper.deleteByIdAndUserId(sessionId, userId);
+        if (deleted == 0) {
+            throw new BizException("SESSION_NOT_FOUND", "未找到该划词会话");
+        }
+    }
+
+    /**
+     * 一键清理所有已沉淀(1)或已忽略(2)的草稿会话，自动保留待复盘(0)会话。
+     */
+    public int deleteProcessedSessions(Long userId) {
+        return sessionMapper.deleteProcessedByUserId(userId);
+    }
+
     private ChatSession resolveOrCreateSession(Long userId, ChatStreamRequest request, boolean pureTranslation) {
         if (request.sessionId() != null) {
             ChatSession existing = sessionMapper.findByIdAndUserId(request.sessionId(), userId);

@@ -338,6 +338,34 @@ class ChatServiceTest {
         verify(cardMapper).findByIds(1L, List.of(33L));
     }
 
+    @Test
+    void deleteSessionAndCleanupProcessedDelegateToMapper() {
+        ChatSessionMapper sessionMapper = mock(ChatSessionMapper.class);
+        ChatMessageMapper messageMapper = mock(ChatMessageMapper.class);
+        KnowledgeCardMapper cardMapper = mock(KnowledgeCardMapper.class);
+        SysUserMapper userMapper = mock(SysUserMapper.class);
+        ChatRedisService redisService = mock(ChatRedisService.class);
+        RagSearchService ragSearchService = mock(RagSearchService.class);
+
+        when(sessionMapper.deleteByIdAndUserId(15L, 1L)).thenReturn(1);
+        when(sessionMapper.deleteByIdAndUserId(99L, 1L)).thenReturn(0);
+        when(sessionMapper.deleteProcessedByUserId(1L)).thenReturn(6);
+
+        ChatService chatService = buildService(
+                (msgs, tools, onDelta) -> new LlmResponse("", List.of(), "stop", 0),
+                ragSearchService, sessionMapper, messageMapper, cardMapper, userMapper, redisService
+        );
+
+        chatService.deleteSession(1L, 15L);
+        verify(sessionMapper).deleteByIdAndUserId(15L, 1L);
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                com.ray.sparkecho.server.common.BizException.class,
+                () -> chatService.deleteSession(1L, 99L)
+        );
+        assertEquals(6, chatService.deleteProcessedSessions(1L));
+    }
+
     private static ChatService buildService(
             LlmClient llmClient,
             RagSearchService ragSearchService,

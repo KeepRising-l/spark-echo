@@ -1,6 +1,7 @@
 package com.ray.sparkecho.server.chat.mapper;
 
 import com.ray.sparkecho.server.chat.entity.ChatSession;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
@@ -77,4 +78,10 @@ public interface ChatSessionMapper {
             @Param("sessionIds") List<Long> sessionIds,
             @Param("status") short status
     );
+
+    @Delete("DELETE FROM chat_session WHERE id = #{sessionId} AND user_id = #{userId}")
+    int deleteByIdAndUserId(@Param("sessionId") Long sessionId, @Param("userId") Long userId);
+
+    @Delete("DELETE FROM chat_session WHERE user_id = #{userId} AND review_status IN (1, 2)")
+    int deleteProcessedByUserId(@Param("userId") Long userId);
 }
