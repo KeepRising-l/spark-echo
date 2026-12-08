@@ -1003,96 +1003,86 @@
       outline: none;
     }
     .search-input:focus, .date-input:focus { border-color: var(--accent); }
-    /* 左树右读 · 个人知识书（V2 方案一） */
+    /* 知识图谱 ⇄ 卡片墙 + 左侧滑出阅读抽屉（V2.1） */
     .kb-view {
       padding: 0;
       overflow: hidden;
     }
     .kb-view.active {
       display: flex;
+      flex-direction: column;
       flex: 1;
       min-height: 0;
     }
-    .kb-tree-pane {
-      width: 280px;
-      flex-shrink: 0;
+    .kb-topbar {
+      padding: 10px 18px;
       background: #F6F4EC;
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-    .kb-tree-top {
-      padding: 14px 12px 10px;
       border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .kb-tree-heading {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 4;
+    }
+    .kb-topbar-left, .kb-topbar-right {
+      display: flex;
+      align-items: center;
       gap: 8px;
-    }
-    .kb-tree-heading h2 {
-      font-family: var(--font-serif);
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--ink-primary);
-    }
-    .kb-progress-pill {
-      font-size: 11px;
-      font-family: var(--font-mono);
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: var(--bg-subtle);
-      color: var(--ink-secondary);
+      flex-wrap: wrap;
     }
     .kb-search-wrap {
+      position: relative;
       display: flex;
-      gap: 6px;
+      align-items: center;
     }
     .kb-search-wrap .search-input {
-      width: 100%;
+      width: 210px;
       height: 30px;
+      padding: 0 10px;
       font-size: 12.5px;
     }
-    .kb-filter-row {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-    .kb-filter-pills {
-      display: flex;
-      width: 100%;
+    .kb-filter-pills, .kb-mode-switch {
+      display: inline-flex;
+      align-items: center;
       background: var(--bg-subtle);
       padding: 2px;
-      border-radius: 7px;
+      border-radius: 8px;
       gap: 2px;
     }
-    .kb-filter-pill {
-      flex: 1;
+    .kb-filter-pill, .kb-mode-btn {
       border: none;
       background: transparent;
       color: var(--ink-secondary);
       font-size: 12px;
-      padding: 4px 6px;
-      border-radius: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
       cursor: pointer;
       white-space: nowrap;
-      text-align: center;
+      transition: all 0.14s;
     }
-    .kb-filter-pill.active {
+    .kb-filter-pill:hover, .kb-mode-btn:hover { color: var(--ink-primary); }
+    .kb-filter-pill.active, .kb-mode-btn.active {
       background: var(--bg-surface);
       color: var(--ink-primary);
       font-weight: 500;
-      box-shadow: 0 1px 2px rgba(30, 29, 26, 0.06);
+      box-shadow: 0 1px 2px rgba(30, 29, 26, 0.08);
+    }
+    .kb-mode-btn.active { color: var(--accent-hover); }
+    .kb-progress-pill {
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      white-space: nowrap;
     }
     .kb-sort-select, .kb-select {
-      height: 28px;
-      padding: 0 8px;
-      border-radius: 7px;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 8px;
       border: 1px solid var(--border-strong);
       background: var(--bg-surface);
       color: var(--ink-primary);
@@ -1100,180 +1090,123 @@
       outline: none;
       cursor: pointer;
     }
-    .kb-sort-select { width: 100%; }
     .kb-sort-select:focus, .kb-select:focus { border-color: var(--accent); }
     .kb-legacy-bar {
       display: none;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 9px;
+      gap: 6px;
+      padding: 3px 6px 3px 9px;
       border-radius: 8px;
       background: var(--accent-soft);
       border: 1px solid var(--accent-border);
       font-size: 11.5px;
       color: var(--accent-hover);
     }
-    .kb-legacy-bar.visible { display: flex; }
+    .kb-legacy-bar.visible { display: inline-flex; }
     .kb-legacy-btn {
       border: none;
       background: var(--accent);
       color: #fff;
       font-size: 11.5px;
-      padding: 3px 9px;
+      padding: 3px 8px;
       border-radius: 6px;
       cursor: pointer;
       white-space: nowrap;
     }
     .kb-legacy-btn:hover { background: var(--accent-hover); }
     .kb-legacy-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .kb-tree-list {
+
+    /* 主舞台：左侧滑出阅读抽屉 + 右侧全视野主画布 */
+    .kb-stage {
       flex: 1;
-      overflow-y: auto;
-      padding: 8px 8px 20px;
       display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .kb-domain-group {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .kb-domain-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 6px 8px;
-      border-radius: 7px;
-      cursor: pointer;
-      user-select: none;
-      color: var(--ink-primary);
-      font-size: 12.5px;
-      font-weight: 600;
-      transition: background 0.12s;
-    }
-    .kb-domain-header:hover { background: var(--bg-hover); }
-    .kb-domain-left {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-    }
-    .kb-chevron {
-      font-size: 10px;
-      color: var(--ink-muted);
-      width: 12px;
-      text-align: center;
-      flex-shrink: 0;
-    }
-    .kb-domain-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .kb-domain-ratio {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--ink-muted);
-      flex-shrink: 0;
-    }
-    .kb-domain-items {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-      padding-left: 10px;
-    }
-    .kb-domain-items.collapsed { display: none; }
-    .kb-item {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 9px;
-      border-radius: 7px;
-      cursor: pointer;
-      font-size: 13px;
-      color: var(--ink-secondary);
-      transition: background 0.12s, color 0.12s;
-    }
-    .kb-item:hover {
-      background: var(--bg-hover);
-      color: var(--ink-primary);
-    }
-    .kb-item.active {
-      background: var(--bg-surface);
-      color: var(--ink-primary);
-      font-weight: 500;
-      box-shadow: 0 1px 3px rgba(30, 29, 26, 0.07);
-    }
-    .kb-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-    .kb-dot.learning { background: var(--accent); }
-    .kb-dot.mastered { background: var(--ok); }
-    .kb-item-title {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .kb-ask-badge {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--accent-hover);
-      background: var(--accent-soft);
-      padding: 0 5px;
-      border-radius: 999px;
-      flex-shrink: 0;
-    }
-    .kb-reader-pane {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg-canvas);
       min-height: 0;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-canvas);
+    }
+    .kb-drawer {
+      width: 0;
+      min-width: 0;
+      flex-shrink: 0;
+      background: var(--bg-canvas);
+      border-right: 0 solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+      z-index: 5;
+    }
+    .kb-drawer.open {
+      width: 470px;
+      border-right-width: 1px;
+      opacity: 1;
+      pointer-events: auto;
+      box-shadow: 6px 0 24px rgba(30, 29, 26, 0.06);
+    }
+    .kb-drawer.open.expanded {
+      width: 100%;
+      border-right-width: 0;
+      box-shadow: none;
     }
     .kb-reader-toolbar {
-      padding: 10px 24px;
+      padding: 10px 16px;
       border-bottom: 1px solid var(--border);
-      background: rgba(250, 249, 245, 0.92);
+      background: rgba(250, 249, 245, 0.96);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .kb-toolbar-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       flex-wrap: wrap;
-      gap: 10px;
     }
     .kb-toolbar-left, .kb-toolbar-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
+    .kb-drawer-icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-grid;
+      place-items: center;
+      transition: all 0.14s;
+    }
+    .kb-drawer-icon-btn:hover { border-color: var(--accent); color: var(--accent); }
     .kb-status-badge {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-size: 12px;
-      padding: 3px 9px;
+      font-size: 11.5px;
+      padding: 3px 8px;
       border-radius: 999px;
       font-weight: 500;
     }
     .kb-status-badge.learning { background: var(--accent-soft); color: var(--accent-hover); }
     .kb-status-badge.mastered { background: var(--ok-soft); color: var(--ok); }
     .kb-action-btn {
-      height: 30px;
-      padding: 0 12px;
-      border-radius: 8px;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 7px;
       border: 1px solid var(--border-strong);
       background: var(--bg-surface);
       color: var(--ink-primary);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       cursor: pointer;
       transition: all 0.14s;
@@ -1297,7 +1230,7 @@
     }
     .kb-action-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .kb-toast {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--ok);
       opacity: 0;
       transition: opacity 0.2s;
@@ -1306,38 +1239,81 @@
     .kb-reader-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 28px 34px 56px;
+      padding: 20px 22px 44px;
     }
     .kb-reader-article {
       max-width: 760px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
     .kb-article-title {
       font-family: var(--font-serif);
-      font-size: 24px;
+      font-size: 21px;
       font-weight: 600;
       line-height: 1.35;
       color: var(--ink-primary);
+    }
+    .kb-article-subtitle {
+      margin-top: 4px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      line-height: 1.5;
     }
     .kb-article-meta {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      font-size: 12px;
+      gap: 8px;
+      font-size: 11.5px;
       color: var(--ink-muted);
     }
     .kb-article-body {
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 22px 26px;
+      padding: 18px 20px;
+    }
+    .kb-related-box {
+      background: #F6F4EC;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .kb-related-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+    .kb-related-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .kb-related-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.14s;
+    }
+    .kb-related-chip:hover { border-color: var(--accent); color: var(--accent-hover); }
+    .kb-related-reason {
+      font-size: 10.5px;
+      color: var(--ink-muted);
     }
     .kb-article-footer {
-      padding-top: 12px;
+      padding-top: 10px;
       border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -1364,10 +1340,394 @@
     }
     .tag-chip {
       font-size: 11px;
-      padding: 1px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
       background: var(--bg-subtle);
       color: var(--ink-secondary);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.12s;
+    }
+    .tag-chip:hover { border-color: var(--accent-border); color: var(--accent-hover); background: var(--accent-soft); }
+
+    /* 右侧主视野：关系图谱画布 + 卡片墙 */
+    .kb-main-canvas {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .kb-drawer.open.expanded + .kb-main-canvas {
+      display: none;
+    }
+    .kb-graph-wrap {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background-color: #FAF9F5;
+      background-image: radial-gradient(rgba(30, 29, 26, 0.085) 1px, transparent 1px);
+      background-size: 24px 24px;
+      overflow: hidden;
+      user-select: none;
+      transition: background-color 0.22s ease;
+    }
+    .kb-graph-wrap.dark {
+      background-color: #14161B;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+    }
+    .kb-graph-wrap.dark .kb-graph-hint {
+      background: rgba(28, 31, 38, 0.86);
+      border-color: rgba(255, 255, 255, 0.1);
+      color: rgba(235, 237, 242, 0.78);
+    }
+    .kb-graph-wrap.dark .kb-graph-legend,
+    .kb-graph-wrap.dark .kb-graph-controls {
+      background: rgba(26, 29, 36, 0.9);
+      border-color: rgba(255, 255, 255, 0.11);
+      color: rgba(235, 237, 242, 0.82);
+    }
+    .kb-graph-wrap.dark .kb-graph-ctrl-btn {
+      color: rgba(235, 237, 242, 0.9);
+    }
+    .kb-graph-wrap.dark .kb-graph-ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: #F4A383;
+    }
+    .kb-graph-wrap.dark .kb-graph-focus-pill {
+      background: rgba(28, 31, 38, 0.94);
+      border-color: rgba(217, 119, 87, 0.45);
+      color: #F5F6F8;
+    }
+    .kb-graph-wrap.dark .kb-graph-focus-clear {
+      background: rgba(255, 255, 255, 0.12);
+      color: #F5F6F8;
+    }
+    .kb-domain-drawer-head {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px 18px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+    .kb-domain-drawer-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+    .kb-domain-color-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .kb-domain-progress-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+    .kb-domain-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--ok);
+      transition: width 0.25s ease;
+    }
+    .kb-domain-card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .kb-domain-card-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: all 0.14s ease;
+    }
+    .kb-domain-card-item:hover {
+      border-color: var(--accent-border);
+      transform: translateX(2px);
+      box-shadow: 0 4px 14px rgba(30, 29, 26, 0.05);
+    }
+    .kb-drawer-back-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      width: fit-content;
+    }
+    .kb-drawer-back-btn:hover { color: var(--accent-hover); }
+    .kb-graph-wrap.hidden { display: none; }
+    #kbGraphCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #kbGraphCanvas.dragging { cursor: grabbing; }
+    #kbGraphCanvas.pointer { cursor: pointer; }
+    .kb-graph-hint {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(6px);
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(30, 29, 26, 0.04);
+    }
+    .kb-graph-focus-pill {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--accent-border);
+      font-size: 12px;
+      color: var(--ink-primary);
+      box-shadow: 0 3px 12px rgba(30, 29, 26, 0.07);
+    }
+    .kb-graph-focus-pill.visible { display: inline-flex; }
+    .kb-graph-focus-pill.visible + .kb-graph-hint,
+    .kb-drawer.open + .kb-main-canvas .kb-graph-hint { display: none; }
+    .kb-graph-focus-clear {
+      border: none;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .kb-graph-focus-clear:hover { background: var(--accent-soft); color: var(--accent-hover); }
+    .kb-graph-hud {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .kb-graph-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(6px);
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      box-shadow: 0 2px 10px rgba(30, 29, 26, 0.05);
+    }
+    .kb-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .kb-legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .kb-legend-dot.domain { background: #EFECE2; border: 2px solid #8A8579; width: 10px; height: 10px; }
+    .kb-legend-dot.learning { background: #D97757; }
+    .kb-legend-dot.mastered { background: #2D7A4F; }
+    .kb-legend-dash {
+      width: 14px;
+      height: 0;
+      border-top: 1.5px dashed #C07A5B;
+      display: inline-block;
+    }
+    .kb-graph-controls {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+      box-shadow: 0 2px 10px rgba(30, 29, 26, 0.05);
+    }
+    .kb-graph-ctrl-btn {
+      height: 26px;
+      min-width: 26px;
+      padding: 0 7px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink-primary);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .kb-graph-ctrl-btn:hover { background: var(--bg-hover); color: var(--accent-hover); }
+    .kb-graph-tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 12;
+      max-width: 290px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(30, 29, 26, 0.92);
+      color: #FAF9F5;
+      font-size: 12px;
+      line-height: 1.45;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+    .kb-graph-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .kb-tt-title { font-weight: 600; font-size: 12.5px; color: #fff; }
+    .kb-tt-sub { color: rgba(250, 249, 245, 0.78); font-size: 11.5px; margin-top: 2px; }
+    .kb-tt-meta {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: rgba(250, 249, 245, 0.72);
+    }
+    .kb-graph-empty {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .kb-graph-empty.visible { display: flex; }
+
+    /* 卡片墙模式（右侧主视野） */
+    .kb-wall-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px 48px;
+      background: var(--bg-canvas);
+    }
+    .kb-wall-wrap.hidden { display: none; }
+    .kb-wall-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+    .kb-wall-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .kb-wall-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-border);
+      box-shadow: 0 6px 18px rgba(30, 29, 26, 0.06);
+    }
+    .kb-wall-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.16);
+    }
+    .kb-wall-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kb-wall-domain {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #F4F1E8;
+      color: var(--ink-secondary);
+    }
+    .kb-wall-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .kb-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .kb-dot.learning { background: var(--accent); }
+    .kb-dot.mastered { background: var(--ok); }
+    .kb-ask-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-hover);
+      background: var(--accent-soft);
+      padding: 1px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .kb-wall-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      line-height: 1.35;
+    }
+    .kb-wall-sub {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+      margin-top: 2px;
+    }
+    .kb-wall-excerpt {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .kpi-grid {
@@ -1437,9 +1797,9 @@
     @media (max-width: 820px) {
       .sidebar { position: absolute; z-index: 20; height: 100%; box-shadow: 4px 0 20px rgba(0,0,0,0.08); }
       .demo-grid, .kpi-grid { grid-template-columns: 1fr; }
-      .kb-view.active { flex-direction: column; }
-      .kb-tree-pane { width: 100%; max-height: 270px; border-right: none; border-bottom: 1px solid var(--border); }
-      .kb-reader-scroll { padding: 18px 16px 36px; }
+      .kb-drawer.open { position: absolute; inset: 0; width: 100%; z-index: 15; }
+      .kb-reader-scroll { padding: 16px 14px 36px; }
+      .kb-graph-legend { display: none; }
     }
   </style>
 </head>
@@ -1575,53 +1935,97 @@
         </div>
       </div>
 
-      <!-- 视图 2：个人知识书（左树右读） -->
+      <!-- 视图 2：个人知识图谱 ⇄ 卡片墙（左侧滑出阅读抽屉 + 右侧全视野画布） -->
       <section class="view-panel kb-view" id="cardsView">
-        <aside class="kb-tree-pane">
-          <div class="kb-tree-top">
-            <div class="kb-tree-heading">
-              <h2>知识体系目录</h2>
-              <span class="kb-progress-pill" id="kbProgressPill">已掌握 0/0</span>
-            </div>
+        <div class="kb-topbar">
+          <div class="kb-topbar-left">
             <div class="kb-search-wrap">
-              <input class="search-input" id="cardSearchInput" placeholder="搜标题或内容关键词..." />
+              <input class="search-input" id="cardSearchInput" placeholder="🔍 搜知识点、内容或标签..." />
             </div>
-            <div class="kb-filter-row">
-              <div class="kb-filter-pills">
-                <button class="kb-filter-pill active" data-card-filter="all">全部</button>
-                <button class="kb-filter-pill" data-card-filter="learning">待巩固</button>
-                <button class="kb-filter-pill" data-card-filter="due" title="待巩固或超过 7 天未回看">今日回看</button>
-              </div>
-              <select class="kb-sort-select" id="cardSortSelect" title="组内排序方式">
-                <option value="ask_count">按盲区频次</option>
-                <option value="review">按复习优先</option>
-                <option value="updated_at">按最近更新</option>
-              </select>
+            <div class="kb-filter-pills">
+              <button class="kb-filter-pill active" data-card-filter="all">全部</button>
+              <button class="kb-filter-pill" data-card-filter="learning">待巩固</button>
+              <button class="kb-filter-pill" data-card-filter="due" title="待巩固或超过 7 天未回看">今日回看</button>
             </div>
+            <select class="kb-select" id="kbDomainFilterSelect" title="按知识体系筛选">
+              <option value="all">全部领域</option>
+            </select>
+            <select class="kb-sort-select" id="cardSortSelect" title="排序方式">
+              <option value="ask_count">按盲区频次</option>
+              <option value="review">按复习优先</option>
+              <option value="updated_at">按最近更新</option>
+            </select>
+          </div>
+          <div class="kb-topbar-right">
+            <span class="kb-progress-pill" id="kbProgressPill">已掌握 0/0</span>
             <div class="kb-legacy-bar" id="legacyClassifyBar">
-              <span id="legacyClassifyText">有未归类老卡片</span>
+              <span id="legacyClassifyText">未归类</span>
               <button class="kb-legacy-btn" id="classifyLegacyBtn">✨ AI 归类</button>
             </div>
+            <div class="kb-mode-switch" role="tablist" aria-label="知识卡片展示模式">
+              <button class="kb-mode-btn active" data-kb-mode="graph">🌐 关系图谱</button>
+              <button class="kb-mode-btn" data-kb-mode="wall">⊞ 卡片墙</button>
+            </div>
           </div>
-          <div class="kb-tree-list" id="kbTreeList"></div>
-        </aside>
+        </div>
 
-        <div class="kb-reader-pane">
-          <div class="kb-reader-toolbar" id="kbReaderToolbar" style="display:none;">
-            <div class="kb-toolbar-left">
-              <select class="kb-select" id="readerDomainSelect" title="调整所属一级知识体系"></select>
-              <span class="cited-chip" id="readerAskBadge">已问 1 次</span>
-              <span class="kb-status-badge learning" id="readerStatusBadge">待巩固</span>
-              <span class="kb-toast" id="kbReaderToast"></span>
+        <div class="kb-stage">
+          <!-- 左侧滑出阅读抽屉（默认收起，点击任意节点或卡片展开） -->
+          <aside class="kb-drawer" id="kbDrawer" aria-label="知识点阅读抽屉">
+            <div class="kb-reader-toolbar" id="kbReaderToolbar">
+              <div class="kb-toolbar-row">
+                <div class="kb-toolbar-left">
+                  <select class="kb-select" id="readerDomainSelect" title="调整所属一级知识体系"></select>
+                  <span class="cited-chip" id="readerAskBadge">已问 1 次</span>
+                  <span class="kb-status-badge learning" id="readerStatusBadge">待巩固</span>
+                </div>
+                <div class="kb-toolbar-right">
+                  <button class="kb-drawer-icon-btn" id="kbDrawerExpandBtn" title="放大全屏阅读 / 还原">⛶</button>
+                  <button class="kb-drawer-icon-btn" id="kbDrawerCloseBtn" title="收起阅读抽屉 (Esc)">✕</button>
+                </div>
+              </div>
+              <div class="kb-toolbar-row">
+                <div class="kb-toolbar-left">
+                  <button class="kb-action-btn accent" id="quizMeBtn" title="带当前卡片进伴学对话，让 AI 围绕易错点向你抽问">🎯 让 AI 考考我</button>
+                  <button class="kb-action-btn primary" id="toggleMasteryBtn">✓ 标记已掌握</button>
+                </div>
+                <span class="kb-toast" id="kbReaderToast"></span>
+              </div>
             </div>
-            <div class="kb-toolbar-right">
-              <button class="kb-action-btn accent" id="quizMeBtn" title="带当前卡片进伴学对话，让 AI 围绕易错点向你抽问">🎯 让 AI 考考我</button>
-              <button class="kb-action-btn primary" id="toggleMasteryBtn">✓ 标记已掌握</button>
+            <div class="kb-reader-scroll" id="kbReaderScroll">
+              <div class="kb-reader-article" id="kbReaderContent"></div>
             </div>
-          </div>
-          <div class="kb-reader-scroll" id="kbReaderScroll">
-            <div class="kb-reader-article" id="kbReaderContent">
-              <div class="empty-state">从左侧知识体系目录选择任意知识点即可沉浸阅读</div>
+          </aside>
+
+          <!-- 右侧主视野：关系图谱画布 / 卡片墙 -->
+          <div class="kb-main-canvas" id="kbMainCanvas">
+            <div class="kb-graph-wrap" id="kbGraphWrap">
+              <canvas id="kbGraphCanvas"></canvas>
+              <div class="kb-graph-focus-pill" id="kbGraphFocusPill">
+                <span id="kbGraphFocusText"></span>
+                <button class="kb-graph-focus-clear" id="kbGraphFocusClear" title="取消聚焦">✕</button>
+              </div>
+              <div class="kb-graph-hint" id="kbGraphHint">点击任意知识域或卡片节点在左侧展开 · 拖拽移动 / 滚轮缩放</div>
+              <div class="kb-graph-tooltip" id="kbGraphTooltip"></div>
+              <div class="kb-graph-empty" id="kbGraphEmpty"></div>
+              <div class="kb-graph-hud">
+                <div class="kb-graph-legend">
+                  <span class="kb-legend-item"><i class="kb-legend-dot domain"></i>知识域星团</span>
+                  <span class="kb-legend-item"><i class="kb-legend-dot learning"></i>问越多球越大</span>
+                  <span class="kb-legend-item"><i class="kb-legend-dot mastered"></i>已掌握 ✓</span>
+                  <span class="kb-legend-item"><i class="kb-legend-dash"></i>同标签关联</span>
+                </div>
+                <div class="kb-graph-controls">
+                  <button class="kb-graph-ctrl-btn" id="kbGraphThemeBtn" title="切换暖纸 / 深色星图画布">🌙 深色</button>
+                  <button class="kb-graph-ctrl-btn" id="kbZoomOutBtn" title="缩小">−</button>
+                  <button class="kb-graph-ctrl-btn" id="kbZoomInBtn" title="放大">＋</button>
+                  <button class="kb-graph-ctrl-btn" id="kbZoomFitBtn" title="居中适配">⌖ 居中</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="kb-wall-wrap hidden" id="kbWallWrap">
+              <div class="kb-wall-grid" id="kbWallGrid"></div>
             </div>
           </div>
         </div>
@@ -1652,12 +2056,18 @@
       activeView: 'chat',
       cardSort: 'ask_count',
       cardFilter: 'all',
+      cardDomainFilter: 'all',
+      kbViewMode: 'graph', // 'graph' | 'wall'
+      drawerOpen: false,
+      drawerExpanded: false,
+      drawerMode: 'card', // 'card' | 'domain'
+      selectedDomain: null,
+      graphDark: localStorage.getItem('sparkecho_graph_dark') === '1',
       cards: [],
       allDomains: [],
       domainOverview: null,
       selectedCardId: null,
       confirmDeleteSessionId: null,
-      collapsedDomains: new Set(),
       reviewPollTimer: null,
     };
 
@@ -2230,14 +2640,27 @@
       questionInput.style.height = Math.min(questionInput.scrollHeight, 180) + 'px';
     }
 
-    // === Phase 3 / V2：视图切换、左树右读知识书、每日日报与立即复盘 ===
+    // === Phase 3 / V2.1：知识关系图谱 ⇄ 卡片墙 + 左侧滑出阅读抽屉 ===
     const composerWrap = $('composerWrap');
     const cardsView = $('cardsView');
     const reportView = $('reportView');
-    const kbTreeList = $('kbTreeList');
+    const kbDrawer = $('kbDrawer');
+    const kbDrawerExpandBtn = $('kbDrawerExpandBtn');
+    const kbDrawerCloseBtn = $('kbDrawerCloseBtn');
+    const kbGraphWrap = $('kbGraphWrap');
+    const kbGraphCanvas = $('kbGraphCanvas');
+    const kbGraphTooltip = $('kbGraphTooltip');
+    const kbGraphEmpty = $('kbGraphEmpty');
+    const kbGraphFocusPill = $('kbGraphFocusPill');
+    const kbGraphFocusText = $('kbGraphFocusText');
+    const kbGraphFocusClear = $('kbGraphFocusClear');
+    const kbWallWrap = $('kbWallWrap');
+    const kbWallGrid = $('kbWallGrid');
+    const kbDomainFilterSelect = $('kbDomainFilterSelect');
     const kbProgressPill = $('kbProgressPill');
     const kbReaderToolbar = $('kbReaderToolbar');
     const kbReaderContent = $('kbReaderContent');
+    const kbReaderScroll = $('kbReaderScroll');
     const readerDomainSelect = $('readerDomainSelect');
     const readerAskBadge = $('readerAskBadge');
     const readerStatusBadge = $('readerStatusBadge');
@@ -2262,6 +2685,7 @@
       'AI Agent与RAG', '系统设计与架构', '前端与工程化', '其他'
     ];
     let readerToastTimer = null;
+    let cardSearchTimer = null;
 
     reportDateInput.value = new Date().toISOString().slice(0, 10);
 
@@ -2274,7 +2698,7 @@
       composerWrap.style.display = view === 'chat' ? 'block' : 'none';
       cardsView.classList.toggle('active', view === 'cards');
       reportView.classList.toggle('active', view === 'report');
-      if (view === 'cards') loadCards();
+      if (view === 'cards') loadCards(null, { keepDrawerState: true });
       if (view === 'report') loadDailyReport();
     }
 
@@ -2404,16 +2828,260 @@
       }
     }
 
+    function parseCardTags(card) {
+      try {
+        const arr = JSON.parse(card?.tagsJson || '[]');
+        return Array.isArray(arr) ? arr.map(s => String(s).trim()).filter(Boolean) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function splitCardTitle(rawTitle) {
+      const text = String(rawTitle || '').trim();
+      const idxCn = text.indexOf('：');
+      const idxEn = text.indexOf(': ');
+      let splitAt = -1;
+      let skip = 1;
+      if (idxCn > 0 && (idxEn < 0 || idxCn < idxEn)) {
+        splitAt = idxCn;
+        skip = 1;
+      } else if (idxEn > 0) {
+        splitAt = idxEn;
+        skip = 2;
+      }
+      if (splitAt > 0 && splitAt < text.length - skip) {
+        return { main: text.slice(0, splitAt).trim(), sub: text.slice(splitAt + skip).trim() };
+      }
+      return { main: text, sub: '' };
+    }
+
+    function shortNodeLabel(title, maxLen = 18) {
+      const { main } = splitCardTitle(title);
+      return main.length > maxLen ? main.slice(0, maxLen - 1) + '…' : main;
+    }
+
+    function wrapGraphLines(title) {
+      const { main } = splitCardTitle(title);
+      const clean = main.trim();
+      const visualLen = (s) => {
+        let w = 0;
+        for (const ch of s) w += ch.charCodeAt(0) > 127 ? 2 : 1.05;
+        return w;
+      };
+      if (visualLen(clean) <= 22) return [clean];
+      // 最多拆两行，避免把核心词硬生生切出 ...
+      let line1 = '';
+      let w = 0;
+      let splitIdx = 0;
+      for (let i = 0; i < clean.length; i++) {
+        const cw = clean.charCodeAt(i) > 127 ? 2 : 1.05;
+        if (w + cw > 18) { splitIdx = i; break; }
+        line1 += clean[i];
+        w += cw;
+        splitIdx = i + 1;
+      }
+      let rest = clean.slice(splitIdx).trim();
+      if (!rest) return [line1];
+      let line2 = '';
+      let w2 = 0;
+      for (let i = 0; i < rest.length; i++) {
+        const cw = rest.charCodeAt(i) > 127 ? 2 : 1.05;
+        if (w2 + cw > 18) { line2 = line2.slice(0, Math.max(1, line2.length - 1)) + '…'; break; }
+        line2 += rest[i];
+        w2 += cw;
+      }
+      return [line1, line2];
+    }
+
+    const DOMAIN_PALETTE = {
+      'Java基础与集合': { light: '#C86446', dark: '#F28B6B' },
+      'Java并发与JUC': { light: '#D97757', dark: '#FF9872' },
+      'JVM': { light: '#B4556E', dark: '#EC7E9A' },
+      'Spring生态': { light: '#2F825A', dark: '#54C68E' },
+      'MySQL与数据库': { light: '#3B6EA5', dark: '#6BA7E8' },
+      'Redis与缓存': { light: '#C45345', dark: '#F07C6D' },
+      '消息队列': { light: '#875EA8', dark: '#BD8EE6' },
+      '计算机网络': { light: '#2A8789', dark: '#54C4C7' },
+      '操作系统与Linux': { light: '#64707D', dark: '#9AA8B8' },
+      'AI Agent与RAG': { light: '#5464B8', dark: '#8A9BF5' },
+      '系统设计与架构': { light: '#B07B32', dark: '#E8B35F' },
+      '前端与工程化': { light: '#BE713A', dark: '#EB9C63' },
+      '其他': { light: '#857E70', dark: '#ABA395' },
+    };
+
+    function getDomainColor(domain, isDark = false) {
+      const entry = DOMAIN_PALETTE[domain] || DOMAIN_PALETTE['其他'];
+      return isDark ? entry.dark : entry.light;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const h = hex.replace('#', '');
+      const n = parseInt(h, 16);
+      const r = (n >> 16) & 255;
+      const g = (n >> 8) & 255;
+      const b = n & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function applyGraphTheme() {
+      kbGraphWrap.classList.toggle('dark', state.graphDark);
+      const btn = $('kbGraphThemeBtn');
+      if (btn) {
+        btn.textContent = state.graphDark ? '☀️ 暖纸' : '🌙 深色';
+      }
+      drawKnowledgeGraph();
+    }
+
+    function getVisibleCards() {
+      if (state.cardDomainFilter === 'all') return state.cards;
+      return state.cards.filter(c => (c.domain || '其他') === state.cardDomainFilter);
+    }
+
+    function updateDomainFilterOptions() {
+      const counts = new Map();
+      for (const c of state.cards) {
+        const d = c.domain || '其他';
+        counts.set(d, (counts.get(d) || 0) + 1);
+      }
+      const order = state.allDomains.length ? state.allDomains : DEFAULT_DOMAINS;
+      const present = Array.from(counts.keys()).sort((a, b) => {
+        const ia = order.indexOf(a);
+        const ib = order.indexOf(b);
+        return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+      });
+      if (state.cardDomainFilter !== 'all' && !counts.has(state.cardDomainFilter)) {
+        state.cardDomainFilter = 'all';
+      }
+      kbDomainFilterSelect.innerHTML =
+        `<option value="all">全部领域 (${state.cards.length})</option>` +
+        present.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)} (${counts.get(d)})</option>`).join('');
+      kbDomainFilterSelect.value = state.cardDomainFilter;
+    }
+
+    function setKbViewMode(mode) {
+      state.kbViewMode = mode === 'wall' ? 'wall' : 'graph';
+      document.querySelectorAll('.kb-mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.kbMode === state.kbViewMode);
+      });
+      kbGraphWrap.classList.toggle('hidden', state.kbViewMode !== 'graph');
+      kbWallWrap.classList.toggle('hidden', state.kbViewMode !== 'wall');
+      if (state.kbViewMode === 'graph') {
+        resizeGraphCanvas();
+        rebuildKnowledgeGraph(false);
+      } else {
+        renderCardWall();
+      }
+    }
+
+    function setDrawerOpen(open, { expand = null } = {}) {
+      state.drawerOpen = Boolean(open);
+      if (expand !== null) state.drawerExpanded = Boolean(expand);
+      if (!state.drawerOpen) state.drawerExpanded = false;
+      kbDrawer.classList.toggle('open', state.drawerOpen);
+      kbDrawer.classList.toggle('expanded', state.drawerOpen && state.drawerExpanded);
+      kbDrawerExpandBtn.textContent = state.drawerExpanded ? '❐' : '⛶';
+      kbDrawerExpandBtn.title = state.drawerExpanded ? '还原分栏' : '放大全屏阅读';
+      if (state.kbViewMode === 'graph') {
+        setTimeout(() => {
+          resizeGraphCanvas();
+          fitGraphToView();
+        }, 260);
+      }
+    }
+
+    function selectCardAndOpenDrawer(cardId, { focusInGraph = true, fromDomain = null } = {}) {
+      state.drawerMode = 'card';
+      state.selectedCardId = Number(cardId);
+      if (fromDomain !== null) state.selectedDomain = fromDomain;
+      kbReaderToolbar.style.display = 'flex';
+      renderSelectedCard();
+      setDrawerOpen(true);
+      if (state.kbViewMode === 'wall') {
+        renderCardWall();
+      } else {
+        if (focusInGraph) focusGraphOnNode(`card:${state.selectedCardId}`);
+        drawKnowledgeGraph();
+      }
+    }
+
+    function openDomainInDrawer(domainName) {
+      state.drawerMode = 'domain';
+      state.selectedDomain = domainName;
+      graphState.pinnedDomainId = `domain:${domainName}`;
+      updateGraphFocusPill();
+      kbReaderToolbar.style.display = 'none';
+      renderDomainDrawer(domainName);
+      setDrawerOpen(true);
+      drawKnowledgeGraph();
+    }
+
+    function renderDomainDrawer(domainName) {
+      const items = getVisibleCards().filter(c => (c.domain || '其他') === domainName);
+      const mastered = items.filter(c => c.masteryStatus === 'MASTERED').length;
+      const pct = items.length ? Math.round((mastered / items.length) * 100) : 0;
+      const color = getDomainColor(domainName, false);
+
+      kbReaderContent.innerHTML = `
+        <div class="kb-domain-drawer-head">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="kb-domain-drawer-title">
+              <span class="kb-domain-color-dot" style="background:${color};"></span>
+              <span>${escapeHtml(domainName)}</span>
+            </div>
+            <button class="kb-drawer-icon-btn" id="kbDomainDrawerCloseBtn" title="收起抽屉">✕</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--ink-secondary);">
+            <span>共 ${items.length} 个知识点 · 已掌握 ${mastered} 个</span>
+            <span style="font-family:var(--font-mono);">${pct}%</span>
+          </div>
+          <div class="kb-domain-progress-bar">
+            <div class="kb-domain-progress-fill" style="width:${pct}%;"></div>
+          </div>
+        </div>
+        <div class="kb-domain-card-list">
+          ${items.map(card => {
+            const { main, sub } = splitCardTitle(card.title);
+            const isMastered = card.masteryStatus === 'MASTERED';
+            const askCount = card.askCount || 1;
+            const tags = parseCardTags(card);
+            return `
+              <div class="kb-domain-card-item" data-open-card-id="${card.id}">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <div style="font-weight:600;font-size:14px;color:var(--ink-primary);line-height:1.35;">${escapeHtml(main)}</div>
+                  <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                    ${askCount >= 2 ? `<span class="kb-ask-badge">×${askCount}</span>` : ''}
+                    <span class="kb-dot ${isMastered ? 'mastered' : 'learning'}" title="${isMastered ? '已掌握' : '待巩固'}"></span>
+                  </div>
+                </div>
+                ${sub ? `<div style="font-size:12px;color:var(--ink-secondary);line-height:1.4;">${escapeHtml(sub)}</div>` : ''}
+                ${tags.length ? `<div class="tag-row">${tags.slice(0, 4).map(t => `<span class="tag-chip"># ${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      kbReaderScroll.scrollTop = 0;
+
+      const closeBtn = $('kbDomainDrawerCloseBtn');
+      if (closeBtn) closeBtn.onclick = () => setDrawerOpen(false);
+      kbReaderContent.querySelectorAll('[data-open-card-id]').forEach(el => {
+        el.onclick = () => selectCardAndOpenDrawer(el.getAttribute('data-open-card-id'), { focusInGraph: false, fromDomain: domainName });
+      });
+    }
+
     function syncCardFilterUi() {
       document.querySelectorAll('.kb-filter-pill').forEach(b => {
         b.classList.toggle('active', b.dataset.cardFilter === state.cardFilter);
       });
       cardSortSelect.value = state.cardSort;
+      kbDomainFilterSelect.value = state.cardDomainFilter;
     }
 
     async function openTodayReview() {
       state.cardFilter = 'due';
       state.cardSort = 'review';
+      state.cardDomainFilter = 'all';
       cardSearchInput.value = '';
       syncCardFilterUi();
       if (state.activeView !== 'cards') {
@@ -2426,11 +3094,8 @@
         cardsView.classList.add('active');
         reportView.classList.remove('active');
       }
-      await loadCards(null);
-      if (state.cards.length && state.cards[0].domain) {
-        state.collapsedDomains.delete(state.cards[0].domain);
-        renderKnowledgeTree();
-      }
+      setDrawerOpen(false);
+      await loadCards(null, { keepDrawerState: true });
     }
 
     function startQuizForActiveCard() {
@@ -2454,8 +3119,10 @@
       sendChat();
     }
 
-    async function loadCards(preferredCardId = null) {
-      kbTreeList.innerHTML = '<div style="padding:20px 10px;text-align:center;font-size:12.5px;color:var(--ink-muted);">加载知识体系目录中...</div>';
+    async function loadCards(preferredCardId = null, { openDrawer = false, keepDrawerState = false } = {}) {
+      kbGraphEmpty.innerHTML = '<div class="empty-state">加载个人知识图谱中...</div>';
+      kbGraphEmpty.classList.add('visible');
+      kbWallGrid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">加载知识卡片中...</div>';
       try {
         const headers = { 'X-User-Id': getUserId() };
         const params = new URLSearchParams({
@@ -2492,114 +3159,937 @@
 
         const uncategorizedStat = (state.domainOverview?.domains || []).find(d => d.domain === '其他');
         if (uncategorizedStat && uncategorizedStat.total > 0) {
-          legacyClassifyText.textContent = `有 ${uncategorizedStat.total} 张卡片在「其他」`;
+          legacyClassifyText.textContent = `${uncategorizedStat.total} 张在「其他」`;
           legacyClassifyBar.classList.add('visible');
         } else {
           legacyClassifyBar.classList.remove('visible');
         }
+
+        updateDomainFilterOptions();
 
         if (preferredCardId) {
           state.selectedCardId = Number(preferredCardId);
         }
         const selectedExists = state.cards.some(c => c.id === state.selectedCardId);
         if (!selectedExists) {
-          state.selectedCardId = state.cards.length ? state.cards[0].id : null;
+          state.selectedCardId = null;
+          if (!keepDrawerState || state.drawerOpen) setDrawerOpen(false);
+        } else if (openDrawer) {
+          setDrawerOpen(true);
         }
 
-        renderKnowledgeTree();
-        renderSelectedCard();
+        renderCardsCurrentView();
+        if (state.selectedCardId) renderSelectedCard();
       } catch (err) {
-        kbTreeList.innerHTML = `<div style="padding:18px 10px;text-align:center;font-size:12.5px;color:var(--err);">加载失败：${escapeHtml(err.message)}</div>`;
+        const errHtml = `<div class="empty-state" style="color:var(--err);">加载失败：${escapeHtml(err.message)}</div>`;
+        kbGraphEmpty.innerHTML = errHtml;
+        kbGraphEmpty.classList.add('visible');
+        kbWallGrid.innerHTML = errHtml;
       }
     }
 
-    function renderKnowledgeTree() {
-      if (!state.cards.length) {
-        const emptyHint = state.cardFilter === 'due'
-          ? '今天没有需要回看的知识点，继续保持！'
-          : (state.cardFilter === 'learning'
-              ? '当前没有待巩固的卡片，太棒了！'
-              : (cardSearchInput.value.trim()
-                  ? '未搜索到匹配的知识点'
-                  : '还没有沉淀的知识卡片，先聊几个技术问题再点右上角「⚡ 立即复盘」吧'));
-        kbTreeList.innerHTML = `<div style="padding:28px 12px;text-align:center;font-size:12.5px;color:var(--ink-muted);">${escapeHtml(emptyHint)}</div>`;
+    function getEmptyCardsHint() {
+      if (state.cardFilter === 'due') return '今天没有需要回看的知识点，继续保持！';
+      if (state.cardFilter === 'learning') return '当前没有待巩固的卡片，太棒了！';
+      if (cardSearchInput.value.trim()) return '未搜索到匹配的知识点，换个关键词试试';
+      return '还没有沉淀的知识卡片，先聊几个技术问题再点右上角「⚡ 立即复盘」吧';
+    }
+
+    function renderCardsCurrentView() {
+      if (state.kbViewMode === 'graph') {
+        resizeGraphCanvas();
+        rebuildKnowledgeGraph(true);
+      } else {
+        renderCardWall();
+      }
+    }
+
+    function computeRelatedCards(targetCard, allCards) {
+      if (!targetCard) return [];
+      const myTags = new Set(parseCardTags(targetCard).map(t => t.toLowerCase()));
+      const scored = [];
+      for (const other of allCards) {
+        if (other.id === targetCard.id) continue;
+        const otherTags = parseCardTags(other);
+        const shared = otherTags.filter(t => myTags.has(t.toLowerCase()));
+        let score = shared.length * 3;
+        let reason = '';
+        if (shared.length) {
+          reason = `#${shared[0]}`;
+        } else if ((other.domain || '其他') === (targetCard.domain || '其他')) {
+          score += 1;
+          reason = '同领域';
+        }
+        if (score > 0) {
+          scored.push({ card: other, score, reason });
+        }
+      }
+      scored.sort((a, b) => b.score - a.score || (b.card.askCount || 1) - (a.card.askCount || 1));
+      return scored.slice(0, 6);
+    }
+
+    // === 卡片墙渲染 ===
+    function renderCardWall() {
+      const visible = getVisibleCards();
+      if (!visible.length) {
+        kbWallGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">${escapeHtml(getEmptyCardsHint())}</div>`;
         return;
       }
+      kbWallGrid.innerHTML = '';
+      for (const card of visible) {
+        const isMastered = card.masteryStatus === 'MASTERED';
+        const askCount = card.askCount || 1;
+        const { main, sub } = splitCardTitle(card.title);
+        const tags = parseCardTags(card);
+        const excerpt = stripMarkdown(card.summary || '').slice(0, 110);
 
-      const groups = new Map();
-      for (const c of state.cards) {
+        const el = document.createElement('div');
+        el.className = 'kb-wall-card' + (card.id === state.selectedCardId && state.drawerOpen ? ' active' : '');
+        el.innerHTML = `
+          <div class="kb-wall-head">
+            <span class="kb-wall-domain">${escapeHtml(card.domain || '其他')}</span>
+            <div class="kb-wall-badges">
+              ${askCount >= 2 ? `<span class="kb-ask-badge" title="累计提问 ${askCount} 次">×${askCount}</span>` : ''}
+              <span class="kb-dot ${isMastered ? 'mastered' : 'learning'}" title="${isMastered ? '已掌握' : '待巩固'}"></span>
+            </div>
+          </div>
+          <div>
+            <div class="kb-wall-title">${escapeHtml(main)}</div>
+            ${sub ? `<div class="kb-wall-sub">${escapeHtml(sub)}</div>` : ''}
+          </div>
+          ${excerpt ? `<div class="kb-wall-excerpt">${escapeHtml(excerpt)}</div>` : ''}
+          ${tags.length ? `<div class="tag-row">${tags.slice(0, 4).map(t => `<span class="tag-chip"># ${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+        `;
+        el.onclick = () => selectCardAndOpenDrawer(card.id, { focusInGraph: false });
+        kbWallGrid.appendChild(el);
+      }
+    }
+
+    // === 关系图谱力导向引擎（纯原生 Canvas，零外部依赖） ===
+    const graphState = {
+      nodes: [],
+      edges: [],
+      nodeMap: new Map(),
+      adjMap: new Map(),
+      width: 800,
+      height: 600,
+      dpr: 1,
+      cam: { x: 0, y: 0, zoom: 1 },
+      hoverId: null,
+      pinnedDomainId: null,
+      dragNode: null,
+      panning: false,
+      pointerDown: null,
+      pointerMoved: false,
+      animFrame: null,
+      alpha: 0,
+      autoFitPending: false,
+    };
+
+    function resizeGraphCanvas() {
+      const rect = kbGraphWrap.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      graphState.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      graphState.width = rect.width;
+      graphState.height = rect.height;
+      kbGraphCanvas.width = Math.round(rect.width * graphState.dpr);
+      kbGraphCanvas.height = Math.round(rect.height * graphState.dpr);
+      drawKnowledgeGraph();
+    }
+
+    function updateGraphFocusPill() {
+      if (graphState.pinnedDomainId) {
+        const node = graphState.nodeMap.get(graphState.pinnedDomainId);
+        if (node) {
+          kbGraphFocusText.textContent = `聚焦领域：${node.label}（${node.mastered}/${node.total} 已掌握）`;
+          kbGraphFocusPill.classList.add('visible');
+          return;
+        }
+      }
+      kbGraphFocusPill.classList.remove('visible');
+    }
+
+    function rebuildKnowledgeGraph(resetLayout = true) {
+      const visible = getVisibleCards();
+      if (!visible.length) {
+        graphState.nodes = [];
+        graphState.edges = [];
+        graphState.nodeMap.clear();
+        graphState.adjMap.clear();
+        graphState.pinnedDomainId = null;
+        updateGraphFocusPill();
+        kbGraphEmpty.innerHTML = `<div class="empty-state">${escapeHtml(getEmptyCardsHint())}</div>`;
+        kbGraphEmpty.classList.add('visible');
+        drawKnowledgeGraph();
+        return;
+      }
+      kbGraphEmpty.classList.remove('visible');
+
+      const prevPos = new Map();
+      if (!resetLayout) {
+        for (const n of graphState.nodes) prevPos.set(n.id, { x: n.x, y: n.y });
+      }
+
+      const domainGroups = new Map();
+      for (const c of visible) {
         const d = c.domain || '其他';
-        if (!groups.has(d)) groups.set(d, []);
-        groups.get(d).push(c);
+        if (!domainGroups.has(d)) domainGroups.set(d, []);
+        domainGroups.get(d).push(c);
       }
 
       const order = state.allDomains.length ? state.allDomains : DEFAULT_DOMAINS;
-      const sortedDomains = Array.from(groups.keys()).sort((a, b) => {
+      const domains = Array.from(domainGroups.keys()).sort((a, b) => {
         const ia = order.indexOf(a);
         const ib = order.indexOf(b);
         return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
       });
 
-      kbTreeList.innerHTML = '';
-      for (const domain of sortedDomains) {
-        const items = groups.get(domain);
-        const masteredCount = items.filter(c => c.masteryStatus === 'MASTERED').length;
-        const isCollapsed = state.collapsedDomains.has(domain);
+      const nodes = [];
+      const edges = [];
+      const nodeMap = new Map();
+      const adjMap = new Map();
+      const addAdj = (a, b) => {
+        if (!adjMap.has(a)) adjMap.set(a, new Set());
+        if (!adjMap.has(b)) adjMap.set(b, new Set());
+        adjMap.get(a).add(b);
+        adjMap.get(b).add(a);
+      };
 
-        const groupEl = document.createElement('div');
-        groupEl.className = 'kb-domain-group';
-
-        const headerEl = document.createElement('div');
-        headerEl.className = 'kb-domain-header';
-        headerEl.innerHTML = `
-          <div class="kb-domain-left">
-            <span class="kb-chevron">${isCollapsed ? '▶' : '▼'}</span>
-            <span class="kb-domain-name">${escapeHtml(domain)}</span>
-          </div>
-          <span class="kb-domain-ratio" title="已掌握 / 总数">${masteredCount}/${items.length}</span>
-        `;
-        headerEl.onclick = () => {
-          if (state.collapsedDomains.has(domain)) {
-            state.collapsedDomains.delete(domain);
-          } else {
-            state.collapsedDomains.add(domain);
-          }
-          renderKnowledgeTree();
+      const ringR = domains.length <= 1 ? 0 : Math.min(275, 138 + domains.length * 22);
+      domains.forEach((domain, dIdx) => {
+        const items = domainGroups.get(domain);
+        const mastered = items.filter(c => c.masteryStatus === 'MASTERED').length;
+        const angle = (Math.PI * 2 * dIdx) / Math.max(1, domains.length) - Math.PI / 2;
+        const id = `domain:${domain}`;
+        const prev = prevPos.get(id);
+        const dx = prev ? prev.x : Math.cos(angle) * ringR;
+        const dy = prev ? prev.y : Math.sin(angle) * ringR;
+        const domainNode = {
+          id,
+          type: 'domain',
+          domain,
+          label: domain,
+          total: items.length,
+          mastered,
+          r: 22,
+          hitRect: null,
+          x: dx,
+          y: dy,
+          vx: 0,
+          vy: 0,
         };
+        nodes.push(domainNode);
+        nodeMap.set(id, domainNode);
 
-        const itemsEl = document.createElement('div');
-        itemsEl.className = 'kb-domain-items' + (isCollapsed ? ' collapsed' : '');
-
-        for (const card of items) {
-          const isMastered = card.masteryStatus === 'MASTERED';
-          const itemEl = document.createElement('div');
-          itemEl.className = 'kb-item' + (card.id === state.selectedCardId ? ' active' : '');
-          itemEl.title = card.title;
+        const subR = Math.max(78, 56 + items.length * 11);
+        items.forEach((card, cIdx) => {
+          const cid = `card:${card.id}`;
+          const prevC = prevPos.get(cid);
+          const cAngle = angle + ((cIdx - (items.length - 1) / 2) * 0.78) + (cIdx % 2 === 0 ? 0.14 : -0.14);
           const askCount = card.askCount || 1;
-          itemEl.innerHTML = `
-            <span class="kb-dot ${isMastered ? 'mastered' : 'learning'}" title="${isMastered ? '已掌握' : '待巩固'}"></span>
-            <span class="kb-item-title">${escapeHtml(card.title)}</span>
-            ${askCount >= 2 ? `<span class="kb-ask-badge" title="累计提问 ${askCount} 次">×${askCount}</span>` : ''}
-          `;
-          itemEl.onclick = () => {
-            state.selectedCardId = card.id;
-            renderKnowledgeTree();
-            renderSelectedCard();
+          const cardNode = {
+            id: cid,
+            type: 'card',
+            cardId: card.id,
+            card,
+            domain,
+            label: shortNodeLabel(card.title, 18),
+            labelLines: wrapGraphLines(card.title),
+            tags: parseCardTags(card),
+            askCount,
+            mastered: card.masteryStatus === 'MASTERED',
+            r: Math.min(17, 8 + Math.min(askCount, 5) * 2.1),
+            hitRect: null,
+            x: prevC ? prevC.x : dx + Math.cos(cAngle) * subR,
+            y: prevC ? prevC.y : dy + Math.sin(cAngle) * subR,
+            vx: 0,
+            vy: 0,
           };
-          itemsEl.appendChild(itemEl);
-        }
+          nodes.push(cardNode);
+          nodeMap.set(cid, cardNode);
+          edges.push({ source: id, target: cid, type: 'belongs', weight: 1, reason: '' });
+          addAdj(id, cid);
+        });
+      });
 
-        groupEl.appendChild(headerEl);
-        groupEl.appendChild(itemsEl);
-        kbTreeList.appendChild(groupEl);
+      // 基于共享标签自动构建跨卡片弱关联边（每张卡片保留 Top-2 最强关联，防蜘蛛网）
+      const cardNodes = nodes.filter(n => n.type === 'card');
+      const seenPairs = new Set();
+      for (let i = 0; i < cardNodes.length; i++) {
+        const a = cardNodes[i];
+        const aTags = new Set(a.tags.map(t => t.toLowerCase()));
+        if (!aTags.size) continue;
+        const candidates = [];
+        for (let j = 0; j < cardNodes.length; j++) {
+          if (i === j) continue;
+          const b = cardNodes[j];
+          const shared = b.tags.filter(t => aTags.has(t.toLowerCase()));
+          if (shared.length > 0) {
+            candidates.push({ b, shared, score: shared.length + (a.domain !== b.domain ? 0.4 : 0) });
+          }
+        }
+        candidates.sort((x, y) => y.score - x.score);
+        for (const cand of candidates.slice(0, 2)) {
+          const pairKey = a.cardId < cand.b.cardId ? `${a.cardId}-${cand.b.cardId}` : `${cand.b.cardId}-${a.cardId}`;
+          if (seenPairs.has(pairKey)) continue;
+          seenPairs.add(pairKey);
+          edges.push({
+            source: a.id,
+            target: cand.b.id,
+            type: 'tag',
+            weight: cand.shared.length,
+            reason: `#${cand.shared[0]}`,
+          });
+          addAdj(a.id, cand.b.id);
+        }
       }
+
+      graphState.nodes = nodes;
+      graphState.edges = edges;
+      graphState.nodeMap = nodeMap;
+      graphState.adjMap = adjMap;
+      if (graphState.pinnedDomainId && !nodeMap.has(graphState.pinnedDomainId)) {
+        graphState.pinnedDomainId = null;
+      }
+      updateGraphFocusPill();
+
+      // 预跑 90 步让初始星团瞬间舒展，避免进页面剧烈抖动
+      for (let step = 0; step < 90; step++) {
+        stepGraphPhysics(Math.max(0.15, 0.9 * (1 - step / 100)));
+      }
+      graphState.alpha = 0.25;
+      graphState.autoFitPending = resetLayout;
+      if (resetLayout) fitGraphToView();
+      kickGraphLoop();
+    }
+
+    function stepGraphPhysics(alpha) {
+      const nodes = graphState.nodes;
+      const edges = graphState.edges;
+      const nCount = nodes.length;
+      if (!nCount) return;
+
+      // 1. 节点间斥力（领域之间斥力更大，自然形成星团间距）
+      for (let i = 0; i < nCount; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nCount; j++) {
+          const b = nodes[j];
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          let distSq = dx * dx + dy * dy;
+          if (distSq < 1) {
+            dx = (Math.random() - 0.5) * 2;
+            dy = (Math.random() - 0.5) * 2;
+            distSq = dx * dx + dy * dy;
+          }
+          const dist = Math.sqrt(distSq);
+          const bothDomain = a.type === 'domain' && b.type === 'domain';
+          const sameDomain = a.domain === b.domain;
+          const repulse = bothDomain ? 34000 : (sameDomain ? 5600 : 9500);
+          const minGap = a.r + b.r + (bothDomain ? 105 : 44);
+          let force = repulse / distSq;
+          if (dist < minGap) force += (minGap - dist) * 0.45;
+          const fx = (dx / dist) * force * alpha;
+          const fy = (dy / dist) * force * alpha;
+          if (a !== graphState.dragNode) { a.vx -= fx; a.vy -= fy; }
+          if (b !== graphState.dragNode) { b.vx += fx; b.vy += fy; }
+        }
+      }
+
+      // 2. 连线弹簧引力
+      for (const e of edges) {
+        const a = graphState.nodeMap.get(e.source);
+        const b = graphState.nodeMap.get(e.target);
+        if (!a || !b) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        const idealLen = e.type === 'belongs' ? 92 : 185;
+        const strength = e.type === 'belongs' ? 0.082 : 0.011;
+        const pull = (dist - idealLen) * strength * alpha;
+        const fx = (dx / dist) * pull;
+        const fy = (dy / dist) * pull;
+        if (a !== graphState.dragNode) { a.vx += fx; a.vy += fy; }
+        if (b !== graphState.dragNode) { b.vx -= fx; b.vy -= fy; }
+      }
+
+      // 3. 轻度向心引力 + 阻尼积分
+      for (const n of nodes) {
+        if (n === graphState.dragNode) {
+          n.vx = 0;
+          n.vy = 0;
+          continue;
+        }
+        const centerPull = n.type === 'domain' ? 0.012 : 0.004;
+        n.vx -= n.x * centerPull * alpha;
+        n.vy -= n.y * centerPull * alpha;
+        n.vx *= 0.80;
+        n.vy *= 0.80;
+        const maxSpeed = 14;
+        const speed = Math.sqrt(n.vx * n.vx + n.vy * n.vy);
+        if (speed > maxSpeed) {
+          n.vx = (n.vx / speed) * maxSpeed;
+          n.vy = (n.vy / speed) * maxSpeed;
+        }
+        n.x += n.vx;
+        n.y += n.vy;
+      }
+    }
+
+    function kickGraphLoop() {
+      if (graphState.animFrame) return;
+      const tick = () => {
+        graphState.animFrame = null;
+        if (state.activeView !== 'cards' || state.kbViewMode !== 'graph') return;
+        if (graphState.alpha > 0.008 || graphState.dragNode) {
+          stepGraphPhysics(Math.max(graphState.alpha, graphState.dragNode ? 0.16 : 0));
+          graphState.alpha *= 0.94;
+          drawKnowledgeGraph();
+          graphState.animFrame = requestAnimationFrame(tick);
+        } else {
+          if (graphState.autoFitPending) {
+            graphState.autoFitPending = false;
+            fitGraphToView();
+          }
+          drawKnowledgeGraph();
+        }
+      };
+      graphState.animFrame = requestAnimationFrame(tick);
+    }
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function fitGraphToView() {
+      const nodes = graphState.nodes;
+      if (!nodes.length || graphState.width < 20 || graphState.height < 20) return;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const n of nodes) {
+        const padX = n.type === 'domain' ? 78 : 74;
+        const padTop = n.r + 24;
+        const padBottom = n.r + (n.type === 'card' ? 44 : 26);
+        if (n.x - padX < minX) minX = n.x - padX;
+        if (n.x + padX > maxX) maxX = n.x + padX;
+        if (n.y - padTop < minY) minY = n.y - padTop;
+        if (n.y + padBottom > maxY) maxY = n.y + padBottom;
+      }
+      const boxW = Math.max(160, maxX - minX);
+      const boxH = Math.max(160, maxY - minY);
+      const availW = Math.max(120, graphState.width - 56);
+      const availH = Math.max(120, graphState.height - 118); // 留出顶部提示与底部 HUD 空间，防止底边裁切
+      const zoom = Math.max(0.45, Math.min(1.18, Math.min(availW / boxW, availH / boxH)));
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      graphState.cam.zoom = zoom;
+      graphState.cam.x = -cx * zoom;
+      graphState.cam.y = -cy * zoom - 8;
+      drawKnowledgeGraph();
+    }
+
+    function focusGraphOnNode(nodeId) {
+      const node = graphState.nodeMap.get(nodeId);
+      if (!node) return;
+      graphState.cam.zoom = Math.max(graphState.cam.zoom, 1.0);
+      graphState.cam.x = -node.x * graphState.cam.zoom;
+      graphState.cam.y = -node.y * graphState.cam.zoom;
+      drawKnowledgeGraph();
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - graphState.width / 2 - graphState.cam.x) / graphState.cam.zoom,
+        y: (sy - graphState.height / 2 - graphState.cam.y) / graphState.cam.zoom,
+      };
+    }
+
+    function findNodeAt(sx, sy) {
+      const { x, y } = screenToWorld(sx, sy);
+      const extra = 6 / graphState.cam.zoom;
+      // 优先命中顶层卡片节点，再命中领域节点；同时支持点击圆点 OR 点击标题胶囊
+      const ordered = [
+        ...graphState.nodes.filter(n => n.type === 'card'),
+        ...graphState.nodes.filter(n => n.type === 'domain'),
+      ];
+      for (let i = ordered.length - 1; i >= 0; i--) {
+        const n = ordered[i];
+        const hitR = n.r + extra;
+        const dx = x - n.x;
+        const dy = y - n.y;
+        if (dx * dx + dy * dy <= hitR * hitR) return n;
+        if (n.hitRect) {
+          const r = n.hitRect;
+          if (x >= r.x1 - extra && x <= r.x2 + extra && y >= r.y1 - extra && y <= r.y2 + extra) {
+            return n;
+          }
+        }
+      }
+      return null;
+    }
+
+    function drawKnowledgeGraph() {
+      const ctx = kbGraphCanvas.getContext('2d');
+      if (!ctx) return;
+      const { width, height, dpr, cam, nodes, edges, nodeMap, adjMap } = graphState;
+      const isDark = state.graphDark;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      if (!nodes.length) {
+        ctx.restore();
+        return;
+      }
+
+      const selectedNodeId = (state.drawerOpen && state.drawerMode === 'card' && state.selectedCardId)
+        ? `card:${state.selectedCardId}`
+        : ((state.drawerOpen && state.drawerMode === 'domain' && state.selectedDomain) ? `domain:${state.selectedDomain}` : null);
+      const activeFocusId = graphState.hoverId || graphState.pinnedDomainId || selectedNodeId;
+      const highlightSet = activeFocusId ? new Set([activeFocusId, ...(adjMap.get(activeFocusId) || [])]) : null;
+
+      ctx.translate(width / 2 + cam.x, height / 2 + cam.y);
+      ctx.scale(cam.zoom, cam.zoom);
+
+      // 0. 绘制各知识域的柔和星云光斑（让同域自然成团）
+      const domainNodes = nodes.filter(n => n.type === 'domain');
+      for (const dn of domainNodes) {
+        const members = nodes.filter(n => n.domain === dn.domain);
+        let cx = 0, cy = 0;
+        for (const m of members) { cx += m.x; cy += m.y; }
+        cx /= members.length;
+        cy /= members.length;
+        let maxD = 62;
+        for (const m of members) {
+          const d = Math.hypot(m.x - cx, m.y - cy) + m.r + 36;
+          if (d > maxD) maxD = d;
+        }
+        const isLit = !highlightSet || highlightSet.has(dn.id);
+        const col = getDomainColor(dn.domain, isDark);
+        const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxD);
+        grad.addColorStop(0, hexToRgba(col, isLit ? (isDark ? 0.16 : 0.10) : 0.025));
+        grad.addColorStop(0.68, hexToRgba(col, isLit ? (isDark ? 0.06 : 0.04) : 0.01));
+        grad.addColorStop(1, hexToRgba(col, 0));
+        ctx.save();
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxD, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 1. 绘制有机贝塞尔连线
+      for (const e of edges) {
+        const a = nodeMap.get(e.source);
+        const b = nodeMap.get(e.target);
+        if (!a || !b) continue;
+        const isEdgeActive = !highlightSet || (
+          e.source === activeFocusId ||
+          e.target === activeFocusId ||
+          (highlightSet.has(e.source) && highlightSet.has(e.target))
+        );
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        ctx.save();
+        ctx.beginPath();
+        if (e.type === 'tag') {
+          ctx.setLineDash([4, 4]);
+          const bend = Math.min(34, Math.hypot(dx, dy) * 0.16);
+          const cpx = mx - (dy / (Math.hypot(dx, dy) || 1)) * bend;
+          const cpy = my + (dx / (Math.hypot(dx, dy) || 1)) * bend;
+          ctx.moveTo(a.x, a.y);
+          ctx.quadraticCurveTo(cpx, cpy, b.x, b.y);
+          ctx.strokeStyle = isEdgeActive
+            ? (activeFocusId
+                ? (isDark ? 'rgba(255, 166, 128, 0.85)' : 'rgba(217, 119, 87, 0.78)')
+                : (isDark ? 'rgba(210, 185, 165, 0.30)' : 'rgba(186, 126, 98, 0.32)'))
+            : (isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(140, 132, 120, 0.07)');
+          ctx.lineWidth = isEdgeActive && activeFocusId ? 2 : 1.2;
+          ctx.stroke();
+
+          // 聚光灯激活时在线中间标出圆角共享标签胶囊
+          if (activeFocusId && isEdgeActive && e.reason && (e.source === activeFocusId || e.target === activeFocusId)) {
+            const lx = 0.25 * a.x + 0.5 * cpx + 0.25 * b.x;
+            const ly = 0.25 * a.y + 0.5 * cpy + 0.25 * b.y;
+            ctx.setLineDash([]);
+            ctx.font = '600 10px "Inter", system-ui, sans-serif';
+            const tw = ctx.measureText(e.reason).width;
+            drawRoundedRectPath(ctx, lx - tw / 2 - 6, ly - 9, tw + 12, 18, 9);
+            ctx.fillStyle = isDark ? 'rgba(34, 38, 48, 0.96)' : 'rgba(255, 250, 246, 0.96)';
+            ctx.fill();
+            ctx.strokeStyle = isDark ? 'rgba(255, 166, 128, 0.6)' : 'rgba(217, 119, 87, 0.45)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = isDark ? '#FFB290' : '#B85435';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(e.reason, lx, ly + 0.5);
+          }
+        } else {
+          const domCol = getDomainColor(a.domain, isDark);
+          const bend = Math.min(16, Math.hypot(dx, dy) * 0.08);
+          const cpx = mx - (dy / (Math.hypot(dx, dy) || 1)) * bend;
+          const cpy = my + (dx / (Math.hypot(dx, dy) || 1)) * bend;
+          ctx.moveTo(a.x, a.y);
+          ctx.quadraticCurveTo(cpx, cpy, b.x, b.y);
+          ctx.strokeStyle = isEdgeActive
+            ? hexToRgba(domCol, activeFocusId ? 0.68 : (isDark ? 0.38 : 0.34))
+            : hexToRgba(domCol, isDark ? 0.08 : 0.09);
+          ctx.lineWidth = isEdgeActive && activeFocusId ? 2 : 1.3;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 2. 绘制节点（领域胶囊星团 + 卡片发光球与完整标题标签）
+      const drawOrder = [
+        ...domainNodes,
+        ...nodes.filter(n => n.type === 'card'),
+      ];
+
+      for (const n of drawOrder) {
+        const isLit = !highlightSet || highlightSet.has(n.id);
+        const isPrimary = n.id === activeFocusId || n.id === selectedNodeId;
+        const isHovered = n.id === graphState.hoverId;
+        const domCol = getDomainColor(n.domain, isDark);
+        const alpha = isLit ? 1 : (isDark ? 0.22 : 0.30);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        if (n.type === 'domain') {
+          // 精致的领域胶囊（含色点 + 领域名 + 进度徽标）
+          ctx.font = '600 12px "Inter", "PingFang SC", system-ui, sans-serif';
+          const nameW = ctx.measureText(n.label).width;
+          const ratioStr = `${n.mastered}/${n.total}`;
+          ctx.font = '600 10.5px "JetBrains Mono", monospace';
+          const ratioW = ctx.measureText(ratioStr).width;
+
+          const padL = 11, dotW = 10, gap1 = 7, gap2 = 8, ratioPad = 6, padR = 9;
+          const pillW = padL + dotW + gap1 + nameW + gap2 + ratioW + ratioPad * 2 + padR;
+          const pillH = 30;
+          const px = n.x - pillW / 2;
+          const py = n.y - pillH / 2;
+
+          n.hitRect = { x1: px, y1: py, x2: px + pillW, y2: py + pillH };
+
+          ctx.save();
+          ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(30, 29, 26, 0.08)';
+          ctx.shadowBlur = isPrimary ? 16 : 8;
+          ctx.shadowOffsetY = 2;
+          drawRoundedRectPath(ctx, px, py, pillW, pillH, 15);
+          ctx.fillStyle = isDark
+            ? (isPrimary ? '#262B36' : '#1E222B')
+            : (isPrimary ? '#FFFFFF' : 'rgba(255, 255, 255, 0.94)');
+          ctx.fill();
+          ctx.restore();
+
+          drawRoundedRectPath(ctx, px, py, pillW, pillH, 15);
+          ctx.lineWidth = isPrimary ? 2 : 1.3;
+          ctx.strokeStyle = isPrimary ? domCol : hexToRgba(domCol, isDark ? 0.55 : 0.45);
+          ctx.stroke();
+
+          // 左侧领域色点
+          ctx.beginPath();
+          ctx.arc(px + padL + 4, n.y, 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = domCol;
+          ctx.fill();
+
+          // 领域名称
+          ctx.font = '600 12px "Inter", "PingFang SC", system-ui, sans-serif';
+          ctx.fillStyle = isDark ? '#F2F4F8' : '#24221E';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(n.label, px + padL + dotW + gap1, n.y + 0.5);
+
+          // 右侧进度小胶囊
+          const rx = px + padL + dotW + gap1 + nameW + gap2;
+          const rw = ratioW + ratioPad * 2;
+          drawRoundedRectPath(ctx, rx, n.y - 9, rw, 18, 9);
+          ctx.fillStyle = hexToRgba(domCol, isDark ? 0.22 : 0.13);
+          ctx.fill();
+          ctx.font = '600 10.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = domCol;
+          ctx.textAlign = 'center';
+          ctx.fillText(ratioStr, rx + rw / 2, n.y + 0.5);
+        } else {
+          const drawR = isHovered ? n.r * 1.14 : n.r;
+          const orbColor = n.mastered ? (isDark ? '#4CCB88' : '#2D7A4F') : domCol;
+
+          // 高频待巩固盲区光晕
+          if (!n.mastered && n.askCount >= 2) {
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, drawR + 6, 0, Math.PI * 2);
+            ctx.fillStyle = hexToRgba(orbColor, isDark ? 0.26 : 0.18);
+            ctx.fill();
+          }
+
+          // 选中外圈
+          if (n.id === selectedNodeId) {
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, drawR + 4.5, 0, Math.PI * 2);
+            ctx.strokeStyle = isDark ? '#FFFFFF' : '#1E1D1A';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+
+          // 卡片发光球体
+          ctx.save();
+          ctx.shadowColor = hexToRgba(orbColor, isDark ? 0.55 : 0.28);
+          ctx.shadowBlur = isPrimary ? 14 : 6;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, drawR, 0, Math.PI * 2);
+          ctx.fillStyle = orbColor;
+          ctx.fill();
+          ctx.restore();
+
+          ctx.lineWidth = isPrimary ? 2.2 : 1.5;
+          ctx.strokeStyle = isDark ? '#14161B' : '#FFFFFF';
+          ctx.stroke();
+
+          // 球内标记（已掌握打 ✓，高频盲区显示 ×N）
+          if (n.mastered) {
+            ctx.font = '700 9.5px "Inter", system-ui, sans-serif';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('✓', n.x, n.y + 0.5);
+          } else if (n.askCount >= 2) {
+            ctx.font = '700 9.5px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`×${n.askCount}`, n.x, n.y + 0.5);
+          }
+
+          // 卡片标题小胶囊（最多 2 行完整展示，整个胶囊可点击！）
+          const lines = n.labelLines && n.labelLines.length ? n.labelLines : [n.label];
+          const showLabel = isLit && (cam.zoom >= 0.56 || isPrimary || n.askCount >= 2);
+          if (showLabel) {
+            ctx.font = (isPrimary ? '600 ' : '500 ') + '11.5px "Inter", "PingFang SC", system-ui, sans-serif';
+            let maxLineW = 0;
+            for (const ln of lines) {
+              const w = ctx.measureText(ln).width;
+              if (w > maxLineW) maxLineW = w;
+            }
+            const lineH = 14.5;
+            const padX = 7;
+            const padY = 3.5;
+            const boxW = maxLineW + padX * 2;
+            const boxH = lines.length * lineH + padY * 2;
+            const bx = n.x - boxW / 2;
+            const by = n.y + drawR + 5;
+
+            n.hitRect = {
+              x1: Math.min(n.x - drawR, bx),
+              y1: n.y - drawR,
+              x2: Math.max(n.x + drawR, bx + boxW),
+              y2: by + boxH,
+            };
+
+            drawRoundedRectPath(ctx, bx, by, boxW, boxH, 7);
+            ctx.fillStyle = isDark
+              ? (isPrimary ? 'rgba(34, 38, 48, 0.96)' : 'rgba(22, 25, 31, 0.86)')
+              : (isPrimary ? 'rgba(255, 255, 255, 0.98)' : 'rgba(255, 255, 255, 0.88)');
+            ctx.fill();
+            ctx.lineWidth = isPrimary ? 1.3 : 0.9;
+            ctx.strokeStyle = isPrimary
+              ? hexToRgba(orbColor, 0.75)
+              : (isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(30, 29, 26, 0.09)');
+            ctx.stroke();
+
+            ctx.fillStyle = isDark
+              ? (isPrimary ? '#FFFFFF' : '#D5D9E2')
+              : (isPrimary ? '#1A1916' : '#3C3933');
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            lines.forEach((ln, idx) => {
+              ctx.fillText(ln, n.x, by + padY + idx * lineH);
+            });
+          } else {
+            n.hitRect = { x1: n.x - drawR, y1: n.y - drawR, x2: n.x + drawR, y2: n.y + drawR };
+          }
+        }
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function showGraphTooltip(node, sx, sy) {
+      if (!node) {
+        kbGraphTooltip.classList.remove('visible');
+        return;
+      }
+      if (node.type === 'domain') {
+        kbGraphTooltip.innerHTML = `
+          <div class="kb-tt-title">${escapeHtml(node.label)}</div>
+          <div class="kb-tt-sub">单击在左侧展开该领域目录 · 双击仅看该领域</div>
+          <div class="kb-tt-meta"><span>共 ${node.total} 张卡片</span><span>·</span><span>已掌握 ${node.mastered}</span></div>
+        `;
+      } else {
+        const { main, sub } = splitCardTitle(node.card.title);
+        const tagsStr = node.tags.slice(0, 3).map(t => `#${t}`).join(' ');
+        kbGraphTooltip.innerHTML = `
+          <div class="kb-tt-title">${escapeHtml(main)}</div>
+          ${sub ? `<div class="kb-tt-sub">${escapeHtml(sub)}</div>` : ''}
+          <div class="kb-tt-meta">
+            <span>${escapeHtml(node.domain)}</span>
+            <span>·</span>
+            <span>${node.mastered ? '🟢 已掌握' : '🟠 待巩固'}</span>
+            <span>·</span>
+            <span>已问 ${node.askCount} 次</span>
+          </div>
+          <div class="kb-tt-meta" style="color:#F4B69D;">点击在左侧弹出阅读${tagsStr ? ' · ' + escapeHtml(tagsStr) : ''}</div>
+        `;
+      }
+      const pad = 14;
+      const tipW = 280;
+      const left = Math.min(graphState.width - tipW - pad, Math.max(pad, sx + 14));
+      const top = Math.min(graphState.height - 96, Math.max(pad, sy + 14));
+      kbGraphTooltip.style.left = `${left}px`;
+      kbGraphTooltip.style.top = `${top}px`;
+      kbGraphTooltip.classList.add('visible');
+    }
+
+    // 图谱画布鼠标交互（延迟启动拖拽：位移超过 8px 才进入拖拽，确保单击 100% 触发左侧弹出）
+    kbGraphCanvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const rect = kbGraphCanvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const hit = findNodeAt(sx, sy);
+      graphState.pointerDown = { x: sx, y: sy, camX: graphState.cam.x, camY: graphState.cam.y, hit };
+      graphState.pointerMoved = false;
+      kbGraphCanvas.setPointerCapture(e.pointerId);
+    });
+
+    kbGraphCanvas.addEventListener('pointermove', (e) => {
+      const rect = kbGraphCanvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      if (graphState.pointerDown && !graphState.pointerMoved) {
+        const dist = Math.hypot(sx - graphState.pointerDown.x, sy - graphState.pointerDown.y);
+        if (dist > 8) {
+          graphState.pointerMoved = true;
+          if (graphState.pointerDown.hit) {
+            graphState.dragNode = graphState.pointerDown.hit;
+            kickGraphLoop();
+          } else {
+            graphState.panning = true;
+          }
+          kbGraphCanvas.classList.add('dragging');
+        }
+      }
+
+      if (graphState.dragNode) {
+        const w = screenToWorld(sx, sy);
+        graphState.dragNode.x = w.x;
+        graphState.dragNode.y = w.y;
+        graphState.alpha = Math.max(graphState.alpha, 0.22);
+        showGraphTooltip(null);
+        drawKnowledgeGraph();
+        return;
+      }
+
+      if (graphState.panning && graphState.pointerDown) {
+        graphState.cam.x = graphState.pointerDown.camX + (sx - graphState.pointerDown.x);
+        graphState.cam.y = graphState.pointerDown.camY + (sy - graphState.pointerDown.y);
+        showGraphTooltip(null);
+        drawKnowledgeGraph();
+        return;
+      }
+
+      const hit = findNodeAt(sx, sy);
+      const nextHover = hit ? hit.id : null;
+      kbGraphCanvas.classList.toggle('pointer', Boolean(hit));
+      if (nextHover !== graphState.hoverId) {
+        graphState.hoverId = nextHover;
+        drawKnowledgeGraph();
+      }
+      showGraphTooltip(hit, sx, sy);
+    });
+
+    kbGraphCanvas.addEventListener('pointerup', (e) => {
+      const down = graphState.pointerDown;
+      const wasClick = down && !graphState.pointerMoved;
+      graphState.dragNode = null;
+      graphState.panning = false;
+      graphState.pointerDown = null;
+      kbGraphCanvas.classList.remove('dragging');
+      if (kbGraphCanvas.hasPointerCapture(e.pointerId)) {
+        kbGraphCanvas.releasePointerCapture(e.pointerId);
+      }
+      if (wasClick) {
+        if (down.hit?.type === 'card') {
+          graphState.pinnedDomainId = null;
+          updateGraphFocusPill();
+          selectCardAndOpenDrawer(down.hit.cardId, { focusInGraph: false, fromDomain: null });
+        } else if (down.hit?.type === 'domain') {
+          openDomainInDrawer(down.hit.domain);
+        } else {
+          if (graphState.pinnedDomainId) {
+            graphState.pinnedDomainId = null;
+            updateGraphFocusPill();
+            drawKnowledgeGraph();
+          }
+        }
+      }
+    });
+
+    kbGraphCanvas.addEventListener('dblclick', (e) => {
+      const rect = kbGraphCanvas.getBoundingClientRect();
+      const hit = findNodeAt(e.clientX - rect.left, e.clientY - rect.top);
+      if (hit?.type === 'domain') {
+        state.cardDomainFilter = state.cardDomainFilter === hit.domain ? 'all' : hit.domain;
+        syncCardFilterUi();
+        renderCardsCurrentView();
+      }
+    });
+
+    kbGraphCanvas.addEventListener('pointerleave', () => {
+      if (!graphState.dragNode && !graphState.panning) {
+        graphState.hoverId = null;
+        showGraphTooltip(null);
+        drawKnowledgeGraph();
+      }
+    });
+
+    kbGraphCanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = kbGraphCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const before = screenToWorld(mx, my);
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      const nextZoom = Math.max(0.35, Math.min(2.6, graphState.cam.zoom * factor));
+      graphState.cam.zoom = nextZoom;
+      graphState.cam.x = mx - graphState.width / 2 - before.x * nextZoom;
+      graphState.cam.y = my - graphState.height / 2 - before.y * nextZoom;
+      drawKnowledgeGraph();
+    }, { passive: false });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => {
+        if (state.activeView === 'cards' && state.kbViewMode === 'graph') {
+          resizeGraphCanvas();
+        }
+      }).observe(kbGraphWrap);
     }
 
     function renderSelectedCard() {
       const card = state.cards.find(c => c.id === state.selectedCardId);
       if (!card) {
-        kbReaderToolbar.style.display = 'none';
-        kbReaderContent.innerHTML = '<div class="empty-state">从左侧知识体系目录选择任意知识点即可沉浸阅读</div>';
+        kbReaderContent.innerHTML = '<div class="empty-state">点击右侧关系图谱节点或卡片墙中的任意知识点展开阅读</div>';
         return;
       }
 
@@ -2612,16 +4102,31 @@
       readerStatusBadge.textContent = isMastered ? '🟢 已掌握' : '🟠 待巩固';
       toggleMasteryBtn.className = 'kb-action-btn' + (isMastered ? '' : ' primary');
       toggleMasteryBtn.textContent = isMastered ? '↺ 移回待巩固' : '✓ 标记已掌握';
-      kbReaderToolbar.style.display = 'flex';
 
-      let tags = [];
-      try { tags = JSON.parse(card.tagsJson || '[]'); } catch {}
+      const { main, sub } = splitCardTitle(card.title);
+      const tags = parseCardTags(card);
       let sessionIds = [];
       try { sessionIds = JSON.parse(card.sourceSessionIdsJson || '[]'); } catch {}
 
       const tagsHtml = tags.length
-        ? `<div class="tag-row">${tags.map(t => `<span class="tag-chip"># ${escapeHtml(t)}</span>`).join('')}</div>`
+        ? `<div class="tag-row">${tags.map(t => `<span class="tag-chip" data-tag-search="${escapeHtml(t)}" title="点击搜索此标签"># ${escapeHtml(t)}</span>`).join('')}</div>`
         : '';
+
+      const related = computeRelatedCards(card, state.cards);
+      const relatedHtml = related.length ? `
+        <div class="kb-related-box">
+          <div class="kb-related-title">🔗 关联知识点（点击直接跳转）</div>
+          <div class="kb-related-list">
+            ${related.map(r => `
+              <button type="button" class="kb-related-chip" data-related-id="${r.card.id}">
+                <span class="kb-dot ${r.card.masteryStatus === 'MASTERED' ? 'mastered' : 'learning'}"></span>
+                <span>${escapeHtml(shortNodeLabel(r.card.title, 16))}</span>
+                <span class="kb-related-reason">${escapeHtml(r.reason)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
 
       const sessionsHtml = sessionIds.length
         ? sessionIds.map(sid => `<button type="button" class="kb-session-link" data-source-sid="${sid}">#${sid}</button>`).join('')
@@ -2629,7 +4134,9 @@
 
       kbReaderContent.innerHTML = `
         <div>
-          <h1 class="kb-article-title">${escapeHtml(card.title)}</h1>
+          ${state.selectedDomain ? `<button type="button" class="kb-drawer-back-btn" id="kbBackToDomainBtn">← 返回「${escapeHtml(state.selectedDomain)}」列表</button>` : ''}
+          <h1 class="kb-article-title">${escapeHtml(main)}</h1>
+          ${sub ? `<div class="kb-article-subtitle">${escapeHtml(sub)}</div>` : ''}
           <div class="kb-article-meta" style="margin-top:8px;">
             <span>卡片 #${card.id}</span>
             <span>·</span>
@@ -2642,11 +4149,32 @@
         <div class="kb-article-body">
           <div class="md-content">${renderMarkdown(card.summary || '')}</div>
         </div>
+        ${relatedHtml}
         <div class="kb-article-footer">
           <span>来源会话溯源：</span>
           ${sessionsHtml}
         </div>
       `;
+      kbReaderScroll.scrollTop = 0;
+
+      const backToDomainBtn = $('kbBackToDomainBtn');
+      if (backToDomainBtn && state.selectedDomain) {
+        backToDomainBtn.onclick = () => openDomainInDrawer(state.selectedDomain);
+      }
+
+      kbReaderContent.querySelectorAll('[data-tag-search]').forEach(chip => {
+        chip.onclick = () => {
+          cardSearchInput.value = chip.getAttribute('data-tag-search') || '';
+          loadCards(state.selectedCardId, { keepDrawerState: true });
+        };
+      });
+
+      kbReaderContent.querySelectorAll('[data-related-id]').forEach(btn => {
+        btn.onclick = () => {
+          const rid = Number(btn.getAttribute('data-related-id'));
+          selectCardAndOpenDrawer(rid, { focusInGraph: true });
+        };
+      });
 
       kbReaderContent.querySelectorAll('[data-source-sid]').forEach(btn => {
         btn.onclick = () => {
@@ -2672,11 +4200,7 @@
         if (!res.ok || json.code !== 'OK') {
           throw new Error(json.message || '更新失败');
         }
-        const updated = json.data;
-        if (updated?.domain) {
-          state.collapsedDomains.delete(updated.domain);
-        }
-        await loadCards(cardId);
+        await loadCards(cardId, { openDrawer: true });
         showReaderToast(successMsg);
       } catch (err) {
         alert('更新失败：' + err.message);
@@ -2700,7 +4224,7 @@
           throw new Error(json.message || '归类失败');
         }
         const r = json.data;
-        await loadCards(state.selectedCardId);
+        await loadCards(state.selectedCardId, { keepDrawerState: true });
         showReaderToast(`已自动归类 ${r.updatedCount}/${r.totalCandidates} 张卡片`);
       } catch (err) {
         alert('存量归类失败：' + err.message);
@@ -2713,6 +4237,7 @@
     async function openCardInBook(cardId) {
       const numericId = Number(cardId);
       state.cardFilter = 'all';
+      state.cardDomainFilter = 'all';
       cardSearchInput.value = '';
       syncCardFilterUi();
       state.selectedCardId = numericId;
@@ -2726,11 +4251,9 @@
         cardsView.classList.add('active');
         reportView.classList.remove('active');
       }
-      await loadCards(numericId);
-      const target = state.cards.find(c => c.id === numericId);
-      if (target?.domain) {
-        state.collapsedDomains.delete(target.domain);
-        renderKnowledgeTree();
+      await loadCards(numericId, { openDrawer: true });
+      if (state.kbViewMode === 'graph') {
+        focusGraphOnNode(`card:${numericId}`);
       }
     }
 
@@ -2798,6 +4321,9 @@
           renderSessionList();
         }
         setCleanupConfirmOpen(false);
+        if (state.activeView === 'cards' && state.drawerOpen) {
+          setDrawerOpen(false);
+        }
       }
     });
     sendBtn.onclick = sendChat;
@@ -2805,10 +4331,27 @@
     triggerReviewBtn.onclick = triggerManualReview;
     $('refreshReportBtn').onclick = loadDailyReport;
     reportDateInput.onchange = loadDailyReport;
-    cardSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadCards(); });
+    cardSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        if (cardSearchTimer) clearTimeout(cardSearchTimer);
+        loadCards(state.selectedCardId, { keepDrawerState: true });
+      }
+    });
+    cardSearchInput.addEventListener('input', () => {
+      if (cardSearchTimer) clearTimeout(cardSearchTimer);
+      cardSearchTimer = setTimeout(() => {
+        loadCards(state.selectedCardId, { keepDrawerState: true });
+      }, 320);
+    });
+    kbDomainFilterSelect.onchange = () => {
+      state.cardDomainFilter = kbDomainFilterSelect.value;
+      graphState.pinnedDomainId = null;
+      updateGraphFocusPill();
+      renderCardsCurrentView();
+    };
     cardSortSelect.onchange = () => {
       state.cardSort = cardSortSelect.value;
-      loadCards(state.selectedCardId);
+      loadCards(state.selectedCardId, { keepDrawerState: true });
     };
     document.querySelectorAll('.kb-filter-pill').forEach(btn => {
       btn.onclick = () => {
@@ -2817,9 +4360,34 @@
           state.cardSort = 'review';
         }
         syncCardFilterUi();
-        loadCards(state.selectedCardId);
+        loadCards(state.selectedCardId, { keepDrawerState: true });
       };
     });
+    document.querySelectorAll('.kb-mode-btn').forEach(btn => {
+      btn.onclick = () => setKbViewMode(btn.dataset.kbMode);
+    });
+    kbDrawerCloseBtn.onclick = () => setDrawerOpen(false);
+    kbDrawerExpandBtn.onclick = () => setDrawerOpen(true, { expand: !state.drawerExpanded });
+    kbGraphFocusClear.onclick = () => {
+      graphState.pinnedDomainId = null;
+      updateGraphFocusPill();
+      drawKnowledgeGraph();
+    };
+    $('kbGraphThemeBtn').onclick = () => {
+      state.graphDark = !state.graphDark;
+      localStorage.setItem('sparkecho_graph_dark', state.graphDark ? '1' : '0');
+      applyGraphTheme();
+    };
+    $('kbZoomInBtn').onclick = () => {
+      graphState.cam.zoom = Math.min(2.6, graphState.cam.zoom * 1.2);
+      drawKnowledgeGraph();
+    };
+    $('kbZoomOutBtn').onclick = () => {
+      graphState.cam.zoom = Math.max(0.35, graphState.cam.zoom / 1.2);
+      drawKnowledgeGraph();
+    };
+    $('kbZoomFitBtn').onclick = () => fitGraphToView();
+    applyGraphTheme();
     todayReviewBtn.onclick = openTodayReview;
     quizMeBtn.onclick = startQuizForActiveCard;
     readerDomainSelect.onchange = () => {
